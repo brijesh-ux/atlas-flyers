@@ -1,3 +1,4 @@
+/* v185 (28NOV2026): Cyber landing page /cyber-monday/ product list shows from now (was from Nov 28 5:30pm ET). End unchanged (Dec 1 9am ET). Nothing else changes. Built from v184 (commit dc898d38). */
 /* v184 (27NOV2026): Milwaukee Attach & Save box. Deal items are now left out too: any product showing a crossed-out price (retail price above the selling price, e.g. Black Friday deals) is skipped, as well as products with a sale price. Nothing else changes. Built from v183 (commit 56527a11). */
 /* v183 (27NOV2026): product pages, Milwaukee Attach & Save box. The EXTRA 15% OFF and EXTRA 5% OFF rows were empty since the MILSAVE categories were hidden in BigCommerce (the theme drops products that do not list those categories). The rows are now filled by this script from the same store search: up to 10 in stock, buyable Milwaukee products per row (products with a sale price are left out, as the MILSAVE coupon does not apply to them), picked at random from the 50 best sellers of that list, shown as normal tiles. Categories stay hidden, nothing changes in BigCommerce. Built from v182 (commit 99f6ce07). */
 /* v182 (27NOV2026): filter column. (1) It keeps its place after a pick: with one brand picked the Category and System lists load a moment later and the column ended back at the top; the position is put back when they arrive. (2) Category rows that have sub categories show a small arrow after the name (read from the store category tree, kept for a day). (3) Signed-in store admins no longer get the tall gap under the menu that the BigCommerce admin bar added (shoppers never had it). Built from v181 (commit 3d290d5a). */
@@ -4304,7 +4305,7 @@ var FP_PL_PATHS=["/cyber-monday/"];
 var FP_PL_HOST="https://fp-page-list.invalid/api/search/search.json";
 var FP_PL_BANDS=[['*','49.99','Less than $50'],['50','99.99','$50 to $99'],['100','199.99','$100 to $199'],['200','499.99','$200 to $499'],['500','749.99','$500 to $749'],['750','999.99','$750 to $999'],['1000','1499.99','$1000 to $1499'],['1500','1999.99','$1500 to $1999'],['2000','2499.99','$2000 to $2499'],['2500','*','More than $2500']];
 // shown only inside the sale window (Nov 28 5:30pm to Dec 1 9am ET) or with the test link ?bkcyber=1
-var FP_PL_FROM=Date.UTC(2026,10,28,22,30,0),FP_PL_TO=Date.UTC(2026,11,1,14,0,0);
+var FP_PL_FROM=Date.UTC(2026,10,28,5,0,0),FP_PL_TO=Date.UTC(2026,11,1,14,0,0);
 function fpIsPageList(){
   if(FP_PL_PATHS.indexOf(location.pathname.replace(/\/+$/,'/'))<0)return false;
   var now=Date.now();
