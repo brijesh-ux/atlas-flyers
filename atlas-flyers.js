@@ -1,3 +1,4 @@
+/* v188 (28NOV2026): Cyber landing page offers row. Clicking a banner scrolled too far and cut off the tops of the first tiles; it now stops with the "Showing:" line just under the site header and the products right below it. Nothing else changes. Built from v187 (commit 1000655d). */
 /* v187 (28NOV2026): Cyber landing page offers row. The ToughBuilt banner showed other brands too (its flyers sheet tab also lists Bosch, Festool, Milwaukee and others); it now shows only the ToughBuilt products from that tab. Nothing else changes. Built from v186 (commit 74eb1a67). */
 /* v186 (28NOV2026): Cyber landing page offers row. Clicking one of the 6 STACK CYBER SAVINGS banners shows only that offer's products in the page list (Black Friday = BLACKFRIDAY coupon SKUs, Milwaukee / DEWALT / Makita = the deals page kits tabs, ToughBuilt = BF features tab, Bosch = all Bosch); clicking it again or Show all products goes back. Lists read from the flyers sheet feed. Nothing else changes. Built from v185 (commit 3e201a6b). */
 /* v185 (28NOV2026): Cyber landing page /cyber-monday/ product list shows from now (was from Nov 28 5:30pm ET). End unchanged (Dec 1 9am ET). Nothing else changes. Built from v184 (commit dc898d38). */
@@ -4492,8 +4493,21 @@ function fpOfferLoad(){
     if(k)fpOfferLoad();
     if(!fpFilterSoftNav(href)){location.href=href;return;}
     paint();
-    var box=document.getElementById('bkst');
-    if(box){var y=box.getBoundingClientRect().bottom+window.pageYOffset-140;window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}
+    // v188: bring the "Showing:" line (or the banners row, after Show all) to just under the site header
+    function topBar(){
+      var h=0;
+      try{(document.elementsFromPoint?document.elementsFromPoint(window.innerWidth/2,2):[]).forEach(function(el){
+        for(var e=el;e&&e!==document.body;e=e.parentElement){var p=getComputedStyle(e).position;if(p==='fixed'||p==='sticky'){h=Math.max(h,e.getBoundingClientRect().bottom);break;}}
+      });}catch(x){}
+      return Math.min(h,200);
+    }
+    function place(smooth){
+      var box=document.getElementById('bkst');if(!box)return;
+      var t=box.querySelector('.fp-off-note')||box.querySelector('h2')||box;
+      var y=t.getBoundingClientRect().top+window.pageYOffset-topBar()-12;
+      window.scrollTo({top:Math.max(0,y),behavior:smooth?'smooth':'auto'});
+    }
+    place(true);setTimeout(function(){place(false);},900);
   }
   if(fpOfferKey())fpOfferLoad();
   var n=0,t=setInterval(function(){if(paint()||++n>40)clearInterval(t);},250);
