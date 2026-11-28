@@ -1,3 +1,4 @@
+/* v189 (28NOV2026): Cyber landing page offers row. A banner click no longer scrolls the page; the list updates in place. Nothing else changes. Built from v188 (commit 759397c2). */
 /* v188 (28NOV2026): Cyber landing page offers row. Clicking a banner scrolled too far and cut off the tops of the first tiles; it now stops with the "Showing:" line just under the site header and the products right below it. Nothing else changes. Built from v187 (commit 1000655d). */
 /* v187 (28NOV2026): Cyber landing page offers row. The ToughBuilt banner showed other brands too (its flyers sheet tab also lists Bosch, Festool, Milwaukee and others); it now shows only the ToughBuilt products from that tab. Nothing else changes. Built from v186 (commit 74eb1a67). */
 /* v186 (28NOV2026): Cyber landing page offers row. Clicking one of the 6 STACK CYBER SAVINGS banners shows only that offer's products in the page list (Black Friday = BLACKFRIDAY coupon SKUs, Milwaukee / DEWALT / Makita = the deals page kits tabs, ToughBuilt = BF features tab, Bosch = all Bosch); clicking it again or Show all products goes back. Lists read from the flyers sheet feed. Nothing else changes. Built from v185 (commit 3e201a6b). */
@@ -4507,7 +4508,7 @@ function fpOfferLoad(){
       var y=t.getBoundingClientRect().top+window.pageYOffset-topBar()-12;
       window.scrollTo({top:Math.max(0,y),behavior:smooth?'smooth':'auto'});
     }
-    place(true);setTimeout(function(){place(false);},900);
+    // v189: no scroll after a banner click (Brijesh: the jump is not wanted)
   }
   if(fpOfferKey())fpOfferLoad();
   var n=0,t=setInterval(function(){if(paint()||++n>40)clearInterval(t);},250);
