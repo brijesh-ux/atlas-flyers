@@ -1,3 +1,4 @@
+/* v187 (28NOV2026): Cyber landing page offers row. The ToughBuilt banner showed other brands too (its flyers sheet tab also lists Bosch, Festool, Milwaukee and others); it now shows only the ToughBuilt products from that tab. Nothing else changes. Built from v186 (commit 74eb1a67). */
 /* v186 (28NOV2026): Cyber landing page offers row. Clicking one of the 6 STACK CYBER SAVINGS banners shows only that offer's products in the page list (Black Friday = BLACKFRIDAY coupon SKUs, Milwaukee / DEWALT / Makita = the deals page kits tabs, ToughBuilt = BF features tab, Bosch = all Bosch); clicking it again or Show all products goes back. Lists read from the flyers sheet feed. Nothing else changes. Built from v185 (commit 3e201a6b). */
 /* v185 (28NOV2026): Cyber landing page /cyber-monday/ product list shows from now (was from Nov 28 5:30pm ET). End unchanged (Dec 1 9am ET). Nothing else changes. Built from v184 (commit dc898d38). */
 /* v184 (27NOV2026): Milwaukee Attach & Save box. Deal items are now left out too: any product showing a crossed-out price (retail price above the selling price, e.g. Black Friday deals) is skipped, as well as products with a sale price. Nothing else changes. Built from v183 (commit 56527a11). */
@@ -4415,7 +4416,7 @@ var FP_OFFERS=[
   {k:'dew',label:'DEWALT battery deals',gid:'792687229',by:'id'},
   {k:'bos',label:'Bosch Spend and Save',brand:'bosch'},
   {k:'mak',label:'Makita 40V max XGT bundles',gid:'1971726171',by:'id'},
-  {k:'tb',label:'ToughBuilt Black Friday features',gid:'653360992',by:'id'}];
+  {k:'tb',label:'ToughBuilt Black Friday features',gid:'653360992',by:'id',onlyBrand:'toughbuilt'}];
 var FP_OFFER_SETS=null,FP_OFFER_P=null;
 function fpOfferKey(){
   try{var k=new URLSearchParams(location.search).get('foffer');return FP_OFFERS.some(function(o){return o.k===k;})?k:null;}catch(e){return null;}
@@ -4426,6 +4427,7 @@ function fpOfferHas(k,p){
   if(o.brand)return String(p.brand||'').toLowerCase()===o.brand;
   var set=FP_OFFER_SETS&&FP_OFFER_SETS[k];
   if(!set)return false;
+  if(o.onlyBrand&&String(p.brand||'').toLowerCase()!==o.onlyBrand)return false;   // v187
   return o.by==='sku'?!!(p.sku&&set[p.sku]):!!set[p.id];
 }
 function fpOfferLoad(){
