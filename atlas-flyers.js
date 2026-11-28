@@ -1,3 +1,4 @@
+/* v186 (28NOV2026): Cyber landing page offers row. Clicking one of the 6 STACK CYBER SAVINGS banners shows only that offer's products in the page list (Black Friday = BLACKFRIDAY coupon SKUs, Milwaukee / DEWALT / Makita = the deals page kits tabs, ToughBuilt = BF features tab, Bosch = all Bosch); clicking it again or Show all products goes back. Lists read from the flyers sheet feed. Nothing else changes. Built from v185 (commit 3e201a6b). */
 /* v185 (28NOV2026): Cyber landing page /cyber-monday/ product list shows from now (was from Nov 28 5:30pm ET). End unchanged (Dec 1 9am ET). Nothing else changes. Built from v184 (commit dc898d38). */
 /* v184 (27NOV2026): Milwaukee Attach & Save box. Deal items are now left out too: any product showing a crossed-out price (retail price above the selling price, e.g. Black Friday deals) is skipped, as well as products with a sale price. Nothing else changes. Built from v183 (commit 56527a11). */
 /* v183 (27NOV2026): product pages, Milwaukee Attach & Save box. The EXTRA 15% OFF and EXTRA 5% OFF rows were empty since the MILSAVE categories were hidden in BigCommerce (the theme drops products that do not list those categories). The rows are now filled by this script from the same store search: up to 10 in stock, buyable Milwaukee products per row (products with a sale price are left out, as the MILSAVE coupon does not apply to them), picked at random from the 50 best sellers of that list, shown as normal tiles. Categories stay hidden, nothing changes in BigCommerce. Built from v182 (commit 99f6ce07). */
@@ -4328,7 +4329,7 @@ function fpPlData(){
   var list=raw.p.map(function(r,i){
     var has={},paths=[];
     for(var k=4;k<r.length;k++)(anc[r[k]]||[]).forEach(function(x){if(!has[x]){has[x]=1;paths.push(x);}});
-    return {id:r[0],brand:(raw.b||[])[r[1]]||'',price:Number(r[2])||0,opt:(r[3]&2)?1:0,has:has,paths:paths,rank:i,url:(raw.u&&raw.u[r[0]])||''};
+    return {id:r[0],sku:(raw.k&&raw.k[i])?String(raw.k[i]).toUpperCase():'',brand:(raw.b||[])[r[1]]||'',price:Number(r[2])||0,opt:(r[3]&2)?1:0,has:has,paths:paths,rank:i,url:(raw.u&&raw.u[r[0]])||''};
   });
   FP_PL={list:list};
   return FP_PL;
@@ -4345,7 +4346,8 @@ function fpPlAnswer(url){
   var okBrand=function(p){return !brands.length||brands.indexOf(p.brand)>-1;};
   var okPrice=function(p){return (lo===null||p.price>=lo)&&(hi===null||p.price<=hi);};
   var m=[],brandCt={},bandCt=FP_PL_BANDS.map(function(){return 0;});
-  d.list.forEach(function(p){
+  var offK=fpOfferKey(),src=(offK&&FP_OFFER_SETS)?d.list.filter(function(p){return fpOfferHas(offK,p);}):d.list;   // v186
+  src.forEach(function(p){
     if(!okCat(p))return;
     var b=okBrand(p),pr=okPrice(p);
     if(pr&&p.brand)brandCt[p.brand]=(brandCt[p.brand]||0)+1;          // brand rows: counted without the brand pick
@@ -4393,12 +4395,107 @@ function fpPlAnswer(url){
   var real=window.fetch;
   window.fetch=function(u){
     if(typeof u==='string'&&u.indexOf(FP_PL_HOST)===0){
-      var a=null;
-      try{a=fpPlAnswer(u);}catch(e){a=null;}
-      return Promise.resolve({ok:!!a,status:a?200:500,json:function(){return Promise.resolve(a);}});
+      var wait=(fpOfferKey()&&!FP_OFFER_SETS)?fpOfferLoad():Promise.resolve();   // v186
+      return wait.then(function(){
+        var a=null;
+        try{a=fpPlAnswer(u);}catch(e){a=null;}
+        return {ok:!!a,status:a?200:500,json:function(){return Promise.resolve(a);}};
+      });
     }
     return real.apply(this,arguments);
   };
+})();
+// ==================== v186: STACK OFFERS ROW (Cyber landing page) ====================
+// The 6 banners in #bkst (page 293) filter the page's own list. Lists come from the flyers sheet feed:
+// Black Friday = BLACKFRIDAY coupon SKUs tab, kits = the deals page kits tabs, ToughBuilt = BF features tab,
+// Bosch = every Bosch product on the page. Picked offer = ?foffer=key in the address (Back works).
+var FP_OFFERS=[
+  {k:'bf',label:'Black Friday coupon deals',gid:'1717292712',by:'sku'},
+  {k:'mil',label:'Milwaukee FORGE deals',gid:'117531773',by:'id'},
+  {k:'dew',label:'DEWALT battery deals',gid:'792687229',by:'id'},
+  {k:'bos',label:'Bosch Spend and Save',brand:'bosch'},
+  {k:'mak',label:'Makita 40V max XGT bundles',gid:'1971726171',by:'id'},
+  {k:'tb',label:'ToughBuilt Black Friday features',gid:'653360992',by:'id'}];
+var FP_OFFER_SETS=null,FP_OFFER_P=null;
+function fpOfferKey(){
+  try{var k=new URLSearchParams(location.search).get('foffer');return FP_OFFERS.some(function(o){return o.k===k;})?k:null;}catch(e){return null;}
+}
+function fpOfferHas(k,p){
+  var o=null;FP_OFFERS.forEach(function(x){if(x.k===k)o=x;});
+  if(!o)return true;
+  if(o.brand)return String(p.brand||'').toLowerCase()===o.brand;
+  var set=FP_OFFER_SETS&&FP_OFFER_SETS[k];
+  if(!set)return false;
+  return o.by==='sku'?!!(p.sku&&set[p.sku]):!!set[p.id];
+}
+function fpOfferLoad(){
+  if(FP_OFFER_P)return FP_OFFER_P;
+  FP_OFFER_P=(async function(){
+    var sets={};
+    try{
+      var tabs=await loadFeed();
+      var now=Date.now();
+      FP_OFFERS.forEach(function(o){
+        if(!o.gid)return;
+        var set={},txt=tabs&&tabs[o.gid];
+        if(typeof txt==='string')parseCSV(txt).forEach(function(r){
+          var end=r['Online End']||'';
+          if(end){var t=Date.parse(end.replace(' ','T')+':00-05:00');if(!isNaN(t)&&t<now)return;}
+          if(o.by==='sku'){var sk=String(r['SKU']||'').trim().toUpperCase();if(sk)set[sk]=1;}
+          else{var id=parseInt(r['Product ID'],10);if(id>0)set[id]=1;}
+        });
+        sets[o.k]=set;
+      });
+    }catch(e){console.warn('[Atlas] offers list failed',e&&e.message);}
+    FP_OFFER_SETS=sets;
+    return sets;
+  })();
+  return FP_OFFER_P;
+}
+(function(){
+  if(!fpIsPageList())return;
+  function paint(){
+    var box=document.getElementById('bkst');
+    if(!box)return false;
+    var imgs=[].slice.call(box.querySelectorAll('.r img'));
+    if(!imgs.length)return false;
+    var cur=fpOfferKey();
+    if(!document.getElementById('fp-offer-css')){
+      var st=document.createElement('style');st.id='fp-offer-css';
+      st.textContent='#bkst .r img{cursor:pointer;transition:transform .15s,box-shadow .15s}'
+        +'#bkst .r img:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.25)}'
+        +'#bkst .r img.fp-off-on{outline:3px solid #0b6470;outline-offset:2px}'
+        +'#bkst .fp-off-note{margin:10px 0 0;text-align:center;font:600 15px/1.4 Roboto,Arial,sans-serif;color:#111}'
+        +'#bkst .fp-off-note a{color:#0b6470;text-decoration:underline;cursor:pointer;margin-left:8px}';
+      (document.head||document.documentElement).appendChild(st);
+    }
+    imgs.forEach(function(img,i){
+      var o=FP_OFFERS[i];if(!o)return;
+      img.classList.toggle('fp-off-on',cur===o.k);
+      img.setAttribute('role','button');img.setAttribute('title','Show '+o.label);
+      if(img.__fpOff)return;img.__fpOff=1;
+      img.addEventListener('click',function(){go(fpOfferKey()===o.k?null:o.k);});
+    });
+    var note=box.querySelector('.fp-off-note');
+    var o2=null;FP_OFFERS.forEach(function(x){if(x.k===cur)o2=x;});
+    if(o2){
+      if(!note){note=document.createElement('p');note.className='fp-off-note';box.appendChild(note);}
+      note.innerHTML='Showing: '+o2.label+'<a>Show all products</a>';
+      note.querySelector('a').onclick=function(){go(null);};
+    }else if(note)note.parentNode.removeChild(note);
+    return true;
+  }
+  function go(k){
+    var href=location.pathname+(k?'?foffer='+k:'');
+    if(k)fpOfferLoad();
+    if(!fpFilterSoftNav(href)){location.href=href;return;}
+    paint();
+    var box=document.getElementById('bkst');
+    if(box){var y=box.getBoundingClientRect().bottom+window.pageYOffset-140;window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}
+  }
+  if(fpOfferKey())fpOfferLoad();
+  var n=0,t=setInterval(function(){if(paint()||++n>40)clearInterval(t);},250);
+  window.addEventListener('popstate',function(){setTimeout(paint,0);});
 })();
 function ssSearchUrl(catPath,f,page,perPage){
   var u=(catPath==='ss:pagelist'?FP_PL_HOST:'https://'+SS_SITE_ID+'.a.searchspring.io/api/search/search.json')+'?siteId='+SS_SITE_ID
