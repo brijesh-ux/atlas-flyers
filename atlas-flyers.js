@@ -1,3 +1,4 @@
+/* v192 (30NOV2026): Home "Continue where you left off" strip now reports to GA4 and Microsoft Clarity. Events: continue_strip_shown (tiles count), continue_strip_click (SKU, position, badge, what was clicked: photo, name, add_to_cart, checkout), continue_strip_clear. Clarity gets the same events plus a tag so recordings can be filtered to people who saw the strip. Nothing visible changes. Built from v191 (commit a5b58911). */
 /* v191 (30NOV2026): Cyber landing page (/cyber-monday/). New sort "Biggest Discount": the page list now carries each product's percent off (raw.d, worked out from BigCommerce prices when the list was built); sort=discount puts the biggest first (items with no sale price last, in the page's own order). Opens from the home category banners as ?fcat=...&sort=discount. Nothing else changes. Built from v190 (commit 880c2f69). */
 /* v190 (30NOV2026): Cyber landing page. The sale is extended one day, so the product list now stays on until Dec 2 9am ET (was Dec 1 9am). Nothing else changes. Built from v189 (commit 3d9fd18b). */
 /* v189 (28NOV2026): Cyber landing page offers row. A banner click no longer scrolls the page; the list updates in place. Nothing else changes. Built from v188 (commit 759397c2). */
@@ -7561,7 +7562,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     save(s);
   }
   window.fpCwTrack=track;
+  // v192: report to GA4 + Clarity (guarded, never breaks the page)
+  function cwEvent(name,data){
+    try{if(typeof window.gtag==='function')window.gtag('event',name,Object.assign({transport_type:'beacon'},data||{}));}catch(e){}
+    try{if(typeof window.clarity==='function')window.clarity('event',name);}catch(e){}
+  }
   window.fpCwClear=function(){
+    cwEvent('continue_strip_clear',{tiles:document.querySelectorAll('[data-fp-home="continue"] [data-cw-id]').length});
     var s=load();s.items=[];s.cleared=now();save(s);
     var sec=document.querySelector('[data-fp-home="continue"]');if(sec)sec.remove();
   };
@@ -7741,6 +7748,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     anchor.insertAdjacentElement('afterend',sec);
     applyCartStateToButtons();
     if(typeof setupScrollArrows==='function'){try{setupScrollArrows();}catch(e){}}
+    // v192: tracking. Shown once per page view; one delegated listener for every click inside the strip.
+    var kinds={};rows.forEach(function(r){var k=r.b?r.b.kind:'none';kinds[k]=(kinds[k]||0)+1;});
+    cwEvent('continue_strip_shown',{tiles:rows.length,badges:Object.keys(kinds).map(function(k){return k+':'+kinds[k];}).join(',')});
+    try{if(typeof window.clarity==='function'){window.clarity('set','continue_strip','shown');window.clarity('set','continue_strip_tiles',String(rows.length));}}catch(e){}
+    sec.addEventListener('click',function(ev){
+      var t=ev.target;if(!t||!t.closest)return;
+      var tile=t.closest('[data-cw-id]');if(!tile)return;
+      var what='other';
+      if(t.closest('.fp-cw-checkout'))what='checkout';
+      else if(t.closest('.fp-rich-add'))what='add_to_cart';
+      else if(t.closest('.fp-rich-img-wrap'))what='photo';
+      else if(t.closest('.fp-rich-name'))what='name';
+      var pos=Array.prototype.indexOf.call(tile.parentNode.children,tile)+1;
+      var bd=tile.querySelector('.fp-cw-badge'),bk='none';
+      if(bd){var m=/fp-cw-(drop|back|low|cart)/.exec(bd.className);if(m)bk=m[1];}
+      var row=null;for(var i=0;i<rows.length;i++){if(String(rows[i].p.entityId)===tile.getAttribute('data-cw-id')){row=rows[i];break;}}
+      cwEvent('continue_strip_click',{product_id:tile.getAttribute('data-cw-id'),sku:row?String(row.p.sku||''):'',position:pos,badge:bk,clicked:what});
+      try{if(typeof window.clarity==='function')window.clarity('set','continue_strip_click',what);}catch(e){}
+    },true);
     console.log('[Atlas Home] continue strip: '+rows.length+' products'+(preview?' (preview)':''));
   }
   function start(){run().catch(function(e){console.warn('[Atlas Home] continue strip:',e&&e.message);});}
