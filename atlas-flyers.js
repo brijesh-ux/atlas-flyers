@@ -1,3 +1,4 @@
+/* v191 (30NOV2026): Cyber landing page (/cyber-monday/). New sort "Biggest Discount": the page list now carries each product's percent off (raw.d, worked out from BigCommerce prices when the list was built); sort=discount puts the biggest first (items with no sale price last, in the page's own order). Opens from the home category banners as ?fcat=...&sort=discount. Nothing else changes. Built from v190 (commit 880c2f69). */
 /* v190 (30NOV2026): Cyber landing page. The sale is extended one day, so the product list now stays on until Dec 2 9am ET (was Dec 1 9am). Nothing else changes. Built from v189 (commit 3d9fd18b). */
 /* v189 (28NOV2026): Cyber landing page offers row. A banner click no longer scrolls the page; the list updates in place. Nothing else changes. Built from v188 (commit 759397c2). */
 /* v188 (28NOV2026): Cyber landing page offers row. Clicking a banner scrolled too far and cut off the tops of the first tiles; it now stops with the "Showing:" line just under the site header and the products right below it. Nothing else changes. Built from v187 (commit 1000655d). */
@@ -4333,7 +4334,7 @@ function fpPlData(){
   var list=raw.p.map(function(r,i){
     var has={},paths=[];
     for(var k=4;k<r.length;k++)(anc[r[k]]||[]).forEach(function(x){if(!has[x]){has[x]=1;paths.push(x);}});
-    return {id:r[0],sku:(raw.k&&raw.k[i])?String(raw.k[i]).toUpperCase():'',brand:(raw.b||[])[r[1]]||'',price:Number(r[2])||0,opt:(r[3]&2)?1:0,has:has,paths:paths,rank:i,url:(raw.u&&raw.u[r[0]])||''};
+    return {id:r[0],sku:(raw.k&&raw.k[i])?String(raw.k[i]).toUpperCase():'',brand:(raw.b||[])[r[1]]||'',price:Number(r[2])||0,opt:(r[3]&2)?1:0,has:has,paths:paths,rank:i,disc:(raw.d&&Number(raw.d[i]))||0,url:(raw.u&&raw.u[r[0]])||''};
   });
   FP_PL={list:list};
   return FP_PL;
@@ -4380,6 +4381,7 @@ function fpPlAnswer(url){
   var sort=sp.get('sort.calculated_price');
   if(sort==='asc')m.sort(function(a,b){return a.price-b.price||a.rank-b.rank;});
   else if(sort==='desc')m.sort(function(a,b){return b.price-a.price||a.rank-b.rank;});
+  else if(sp.get('sort.ss_pct_off')==='desc')m.sort(function(a,b){return b.disc-a.disc||a.rank-b.rank;});   // v191: Biggest Discount = percent off worked out when the list was built (raw.d)
   var per=Math.max(1,parseInt(sp.get('resultsPerPage'),10)||40),page=Math.max(1,parseInt(sp.get('page'),10)||1);
   var pages=Math.max(1,Math.ceil(m.length/per));
   var res=m.slice((page-1)*per,page*per).map(function(p){
@@ -6631,7 +6633,7 @@ if('MutationObserver' in window){
     setTimeout(fpAllTitle,1500);setTimeout(fpAllTitle,4000);
   }
   var sortSpec=mode==='pagelist'
-    ?{names:{featured:'Featured',priceasc:'Price: Low to High',pricedesc:'Price: High to Low'},def:'featured'}   // v178: Featured = the page's own order
+    ?{names:{featured:'Featured',discount:'Biggest Discount',priceasc:'Price: Low to High',pricedesc:'Price: High to Low'},def:'featured'}   // v178: Featured = the page's own order; v191: Biggest Discount
     :mode==='all'
     ?{names:{bestselling:'Best Selling',newest:'Newest',featured:'Featured',priceasc:'Price: Low to High',pricedesc:'Price: High to Low'},def:'bestselling'}
     :mode==='search'
