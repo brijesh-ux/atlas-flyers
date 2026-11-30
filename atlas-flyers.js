@@ -1,3 +1,4 @@
+/* v190 (30NOV2026): Cyber landing page. The sale is extended one day, so the product list now stays on until Dec 2 9am ET (was Dec 1 9am). Nothing else changes. Built from v189 (commit 3d9fd18b). */
 /* v189 (28NOV2026): Cyber landing page offers row. A banner click no longer scrolls the page; the list updates in place. Nothing else changes. Built from v188 (commit 759397c2). */
 /* v188 (28NOV2026): Cyber landing page offers row. Clicking a banner scrolled too far and cut off the tops of the first tiles; it now stops with the "Showing:" line just under the site header and the products right below it. Nothing else changes. Built from v187 (commit 1000655d). */
 /* v187 (28NOV2026): Cyber landing page offers row. The ToughBuilt banner showed other brands too (its flyers sheet tab also lists Bosch, Festool, Milwaukee and others); it now shows only the ToughBuilt products from that tab. Nothing else changes. Built from v186 (commit 74eb1a67). */
@@ -4308,8 +4309,8 @@ async function ssSystemsFor(catPath,f,brand){
 var FP_PL_PATHS=["/cyber-monday/"];
 var FP_PL_HOST="https://fp-page-list.invalid/api/search/search.json";
 var FP_PL_BANDS=[['*','49.99','Less than $50'],['50','99.99','$50 to $99'],['100','199.99','$100 to $199'],['200','499.99','$200 to $499'],['500','749.99','$500 to $749'],['750','999.99','$750 to $999'],['1000','1499.99','$1000 to $1499'],['1500','1999.99','$1500 to $1999'],['2000','2499.99','$2000 to $2499'],['2500','*','More than $2500']];
-// shown only inside the sale window (Nov 28 5:30pm to Dec 1 9am ET) or with the test link ?bkcyber=1
-var FP_PL_FROM=Date.UTC(2026,10,28,5,0,0),FP_PL_TO=Date.UTC(2026,11,1,14,0,0);
+// shown only inside the sale window (Nov 28 5:30pm to Dec 2 9am ET) or with the test link ?bkcyber=1
+var FP_PL_FROM=Date.UTC(2026,10,28,5,0,0),FP_PL_TO=Date.UTC(2026,11,2,14,0,0);
 function fpIsPageList(){
   if(FP_PL_PATHS.indexOf(location.pathname.replace(/\/+$/,'/'))<0)return false;
   var now=Date.now();
