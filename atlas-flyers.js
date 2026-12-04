@@ -1,3 +1,4 @@
+/* v193 (04DEC2026): New Arrivals page (/new-arrivals/) now also shows products set to Pre-order in BigCommerce, even with 0 stock. Out of stock products that are not pre-order (Notify Me) stay hidden, as before. Order and everything else unchanged. Built from v192 (commit f6e20edf). */
 /* v192 (30NOV2026): Home "Continue where you left off" strip now reports to GA4 and Microsoft Clarity. Events: continue_strip_shown (tiles count), continue_strip_click (SKU, position, badge, what was clicked: photo, name, add_to_cart, checkout), continue_strip_clear. Clarity gets the same events plus a tag so recordings can be filtered to people who saw the strip. Nothing visible changes. Built from v191 (commit a5b58911). */
 /* v191 (30NOV2026): Cyber landing page (/cyber-monday/). New sort "Biggest Discount": the page list now carries each product's percent off (raw.d, worked out from BigCommerce prices when the list was built); sort=discount puts the biggest first (items with no sale price last, in the page's own order). Opens from the home category banners as ?fcat=...&sort=discount. Nothing else changes. Built from v190 (commit 880c2f69). */
 /* v190 (30NOV2026): Cyber landing page. The sale is extended one day, so the product list now stays on until Dec 2 9am ET (was Dec 1 9am). Nothing else changes. Built from v189 (commit 3d9fd18b). */
@@ -6304,7 +6305,7 @@ async function initCategoryTiles(rerun){
       // v169: only the New Arrivals category (FP_NA_CATEGORY_ID), in the order saved
       // on that category in BigCommerce (latest go-lives on top; FEATURED = that saved
       // order), out-of-stock products left out (BigCommerce filter + a second check here).
-      var body={query:'query($after:String){site{category(entityId:'+FP_NA_CATEGORY_ID+'){products(first:40,after:$after,sortBy:FEATURED,hideOutOfStock:true){'+FIELDS+'}}}}',variables:{after:newestCursor}};
+      var body={query:'query($after:String){site{category(entityId:'+FP_NA_CATEGORY_ID+'){products(first:40,after:$after,sortBy:FEATURED){'+FIELDS+'}}}}',variables:{after:newestCursor}};
       var d=await fetch(STORE+'/graphql',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+STORE_TOKEN},body:JSON.stringify(body)}).then(function(r){return r.ok?r.json():null;});
       var np=d&&d.data&&d.data.site&&d.data.site.category&&d.data.site.category.products;
       if(!np||!np.edges.length){exhausted=true;[].slice.call(wrap.querySelectorAll('.fp-skel')).forEach(function(el){el.parentNode.removeChild(el);});return;}
@@ -6313,7 +6314,8 @@ async function initCategoryTiles(rerun){
         var pr=ed.node;
         var id=parseInt(pr.entityId,10);
         if(!(id>0))return;
-        if(pr.inventory&&pr.inventory.isInStock===false)return;
+        var naPre=pr.availabilityV2&&pr.availabilityV2.status==="Preorder";   // v193: preorder shows even at 0 stock
+        if(pr.inventory&&pr.inventory.isInStock===false&&!naPre)return;   // Notify Me (out of stock, not preorder) stays hidden
         PRODUCT_CACHE[id]=pr;
         var hasOpts=pr.productOptions&&pr.productOptions.edges&&pr.productOptions.edges.length>0;
         items.push({id:id,optionsUrl:hasOpts?pr.path:null});
