@@ -1,3 +1,4 @@
+/* v194 (04DEC2026): Flyers and Deals page top tiles (Flyer Tabs sheet tab) now honour optional 'Online Start' / 'Online End' columns, same as product rows: a tile outside its window is not shown (date only, or date + time like '2026-12-05 12:00', store time UTC-5). Blank cells or no such columns = always shown, as before. December flyer: new page /holiday-flyer/ (flip-book from Settings "holiday_flyer_flipbook_url", products from the new tab "Holiday Flyer Deals", gid 685510895, every row in sheet order); new deals page section HOLIDAY FLYER (Section ID holidayFlyer, rows of that tab marked yes in "Deals Page"; empty tab = hidden); /monthlyflyer/ and the BLACK FRIDAY section are unchanged. Header flyer pills follow window.ATLAS_FLYER_CHIP_URL when the chip label script sets it. Built from v193 (commit 569ed524). */
 /* v193 (04DEC2026): New Arrivals page (/new-arrivals/) now also shows products set to Pre-order in BigCommerce, even with 0 stock. Out of stock products that are not pre-order (Notify Me) stay hidden, as before. Order and everything else unchanged. Built from v192 (commit f6e20edf). */
 /* v192 (30NOV2026): Home "Continue where you left off" strip now reports to GA4 and Microsoft Clarity. Events: continue_strip_shown (tiles count), continue_strip_click (SKU, position, badge, what was clicked: photo, name, add_to_cart, checkout), continue_strip_clear. Clarity gets the same events plus a tag so recordings can be filtered to people who saw the strip. Nothing visible changes. Built from v191 (commit a5b58911). */
 /* v191 (30NOV2026): Cyber landing page (/cyber-monday/). New sort "Biggest Discount": the page list now carries each product's percent off (raw.d, worked out from BigCommerce prices when the list was built); sort=discount puts the biggest first (items with no sale price last, in the page's own order). Opens from the home category banners as ?fcat=...&sort=discount. Nothing else changes. Built from v190 (commit 880c2f69). */
@@ -205,6 +206,7 @@ var GIDS = {
   faqs: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=807514654',
   sectionOrder: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=1373796339',
   allCoupons: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=1364979606',
+  holidayCoupons: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=685510895', // v194: December flyer tab "Holiday Flyer Deals"
   saleDoorbusters: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=760549607', // v156 /sale/ page
   saleEveryday: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=391526627', // v156
   saleHalfPrice: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=653360992', // v156
@@ -260,6 +262,7 @@ var SECTION_DEFAULTS = {
   newArrivals: {tag:'NEW', cls:'fp-t-new'},
   lastChance: {tag:'LOW STOCK', cls:'fp-t-clr'},
   monthlyFlyer: {tag:'COUPON DEAL', cls:'fp-t-hot'},
+  holidayFlyer: {tag:'COUPON DEAL', cls:'fp-t-hot'}, // v194
   dealOfDay: {tag:"TODAY'S STEAL", cls:'fp-t-hot'}
 };
 
@@ -897,7 +900,7 @@ function setupLazyLoad(){
 // ==================== FLYER TABS ====================
 function renderFlyerTabs(){
   var el=$('fp-flyer-tabs');
-  var rows=SECTION_DATA.flyerTabs||[];
+  var rows=(SECTION_DATA.flyerTabs||[]).filter(fpRowLive); // v194: tiles honour Online Start / Online End
   if(!rows.length){var w=$('fp-flyer-tabs-wrap');if(w)w.style.display='none';return;}
   rows=fpFreshRows('flyerTabs',rows); // freshness (Sequencing=Off)
   el.innerHTML=rows.map(function(r,ti){
@@ -2308,6 +2311,7 @@ var SECTION_ID_TO_DOM = {
   videoSection:'fp-sec-videos',
   coupons:'fp-sec-coupons',
   monthlyFlyer:'fp-sec-monthlyFlyer',
+  holidayFlyer:'fp-sec-holidayFlyer', // v194
   endingSoon:'fp-sec-ending',
   toolStorage:'fp-sec-toolStorage',
   makitaKits:'fp-sec-makitaKits',
@@ -3046,7 +3050,7 @@ async function init(){
   setupScrollSave();
 
   // 2) Fetch all other CSVs in parallel (plus the live cart, so tiles can show "in cart")
-  var keys=['flyerTabs','shopByBrand','bundles','coupons','trendingProducts','trendingDeals','newFeatured','topSearched','flashSales','priceDrop','bogo','hotDeals','under99','freeKit','freeBattery','atlasExclusive','countdown','dealOfDay','staffPicks','lastChance','videoSection','shopByTrade','tradeDeals','toolStorage','makitaKits','stihlSaws','bonusGoods','dewaltKits','milwaukeeKits','festoolKits','hoseKits','giftDeals','sawstopDeals','dewaltBF','promoBanners','faqs','sectionOrder','allCoupons'];
+  var keys=['flyerTabs','shopByBrand','bundles','coupons','trendingProducts','trendingDeals','newFeatured','topSearched','flashSales','priceDrop','bogo','hotDeals','under99','freeKit','freeBattery','atlasExclusive','countdown','dealOfDay','staffPicks','lastChance','videoSection','shopByTrade','tradeDeals','toolStorage','makitaKits','stihlSaws','bonusGoods','dewaltKits','milwaukeeKits','festoolKits','hoseKits','giftDeals','sawstopDeals','dewaltBF','promoBanners','faqs','sectionOrder','allCoupons','holidayCoupons'];
   var promises=keys.map(function(k){return fetchCSV(k,GIDS[k]);});
   var results=await Promise.all(promises.concat([loadServerCart()]));
   keys.forEach(function(k,i){SECTION_DATA[k]=results[i]||[];});
@@ -3080,6 +3084,16 @@ async function init(){
     String(r['Big Commerce Product ID']||r['BigCommerce Product ID']||r['Product ID']||'').split(',').forEach(function(pid){pid=pid.trim();if(pid&&!mfDealSeen[pid]){mfDealSeen[pid]=1;mfDealIds.push(pid);}});
   });
   SECTION_DATA.monthlyFlyer=(mfHasFlag?mfDealIds:couponIdOrder).map(function(id){return {'Product ID':id};});
+  // v194: HOLIDAY section (December flyer) from the "Holiday Flyer Deals" tab. Same rule as above: rows marked "yes" in
+  // "Deals Page", or every row when none is marked. An empty tab = no section.
+  var hfDealIds=[],hfAllIds=[],hfSeenDeal={},hfSeenAll={},hfHasFlag=false;
+  (SECTION_DATA.holidayCoupons||[]).forEach(function(r){
+    var yes=/^y(es)?$/i.test(String(r['Deals Page']||'').trim());if(yes)hfHasFlag=true;
+    String(r['Big Commerce Product ID']||r['BigCommerce Product ID']||r['Product ID']||'').split(',').forEach(function(pid){pid=pid.trim();if(!pid)return;
+      if(!hfSeenAll[pid]){hfSeenAll[pid]=1;hfAllIds.push(pid);}
+      if(yes&&!hfSeenDeal[pid]){hfSeenDeal[pid]=1;hfDealIds.push(pid);}});
+  });
+  SECTION_DATA.holidayFlyer=(hfHasFlag?hfDealIds:hfAllIds).map(function(id){return {'Product ID':id};});
 
   // (Brand injection runs later, after BRANDS_DEALS is parsed \u2014 see below.)
 
@@ -3114,6 +3128,7 @@ async function init(){
   fpEnsureSection('makitaKits','BLACK FRIDAY BUNDLES'); // v116
   fpEnsureSection('stihlSaws','STIHL CHAINSAW DEALS'); // v124
   fpEnsureSection('dewaltBF','DEWALT BLACK FRIDAY ONLINE ONLY DEALS'); // v161
+  fpEnsureSection('holidayFlyer','HOLIDAY FLYER'); // v194: December flyer section (title + order come from the Section order tab)
   fpEnsureSection('dewaltKits','BLACK FRIDAY DEWALT KITS'); // v144
   fpEnsureSection('milwaukeeKits','BLACK FRIDAY MILWAUKEE KITS'); // v144
   fpEnsureSection('festoolKits','BLACK FRIDAY FESTOOL BUNDLES'); // v144
@@ -6473,6 +6488,8 @@ if('MutationObserver' in window){
 // and any header chip still pointing at it is rewritten, so old links keep working.
 (function(){
   var MF_PATH='/monthlyflyer/';
+  var HF_PATH='/holiday-flyer/'; // v194: December flyer has its own page (ads keep /monthlyflyer/ on the November flyer)
+  var HF_DEFAULT_BOOK='https://flyer.atlas-machinery.com/flip-book/788627/2732164'; // used only when Settings "holiday_flyer_flipbook_url" is blank
   var MF_DEFAULT_BOOK='https://flyer.atlas-machinery.com/flip-book/788627/2654093'; // used only when the Settings row is blank
   var MF_PER=24;
   var path=location.pathname.replace(/\/*$/,'/').toLowerCase();
@@ -6483,12 +6500,17 @@ if('MutationObserver' in window){
   }catch(e){}
   // 2) header chips / menu links that still point at the old URL
   function fixChips(){
-    [].slice.call(document.querySelectorAll('a[href*="tag=monthly-flyer"]')).forEach(function(a){a.setAttribute('href',MF_PATH);});
+    // v194: the header flyer pills can be pointed at another flyer page by setting window.ATLAS_FLYER_CHIP_URL (e.g. '/holiday-flyer/')
+    // in the header chip label script; without it everything behaves as before.
+    var chipUrl=(typeof window.ATLAS_FLYER_CHIP_URL==='string'&&window.ATLAS_FLYER_CHIP_URL.charAt(0)==='/')?window.ATLAS_FLYER_CHIP_URL:'';
+    [].slice.call(document.querySelectorAll('a[href*="tag=monthly-flyer"]')).forEach(function(a){a.setAttribute('href',chipUrl||MF_PATH);});
+    if(chipUrl)[].slice.call(document.querySelectorAll('a.atlas-flyer-chip,a#fp-mob-flyer')).forEach(function(a){a.setAttribute('href',chipUrl);});
   }
   fixChips();
   document.addEventListener('DOMContentLoaded',fixChips);
   setTimeout(fixChips,1500);setTimeout(fixChips,4000);
-  if(path!==MF_PATH&&path!=='/monthly-flyer/')return;
+  var isHF=(path===HF_PATH); // v194
+  if(path!==MF_PATH&&path!=='/monthly-flyer/'&&!isHF)return;
   // v106: no "Monthly Flyer" page heading and none of the theme's top spacing —
   // the flip-book sits right under the header. Injected immediately (not in run())
   // so the heading never flashes.
@@ -6524,7 +6546,7 @@ if('MutationObserver' in window){
   }
   async function run(){
     if(window.__fpMonthlyRun)return;window.__fpMonthlyRun=1;
-    var host=document.getElementById('fp-monthly-flyer')||document.querySelector('.page-content')||document.querySelector('main.page')||document.getElementById('main-content');
+    var host=document.getElementById(isHF?'fp-holiday-flyer':'fp-monthly-flyer')||document.querySelector('.page-content')||document.querySelector('main.page')||document.getElementById('main-content');
     if(!host){console.warn('[Atlas Monthly] no host element');return;}
     mfCss();
     STORE_TOKEN=STORE_TOKEN||window.BC_STOREFRONT_TOKEN||window.global_bct||'';
@@ -6534,12 +6556,12 @@ if('MutationObserver' in window){
     var wrapAll=document.createElement('div');wrapAll.id='fp-mf-wrap';
     host.appendChild(wrapAll);
     // flip-book (Publuu) on top
-    var book=(SETTINGS.monthly_flyer_flipbook_url||'').trim()||MF_DEFAULT_BOOK;
+    var book=isHF?((SETTINGS.holiday_flyer_flipbook_url||'').trim()||HF_DEFAULT_BOOK):((SETTINGS.monthly_flyer_flipbook_url||'').trim()||MF_DEFAULT_BOOK);
     if(book&&book.toLowerCase()!=='none'&&book.toLowerCase()!=='no'){
-      wrapAll.insertAdjacentHTML('beforeend','<div id="fp-mf-book"><iframe src="'+esc(book)+'" title="Monthly Flyer" loading="eager" allowfullscreen allow="fullscreen; clipboard-write"></iframe></div>');
+      wrapAll.insertAdjacentHTML('beforeend','<div id="fp-mf-book"><iframe src="'+esc(book)+'" title="'+(isHF?'Holiday Flyer':'Monthly Flyer')+'" loading="eager" allowfullscreen allow="fullscreen; clipboard-write"></iframe></div>');
     }
     // product grid, sheet order
-    var rows=await fetchCSV('allCoupons',GIDS.allCoupons);
+    var rows=isHF?await fetchCSV('holidayCoupons',GIDS.holidayCoupons):await fetchCSV('allCoupons',GIDS.allCoupons);
     var ids=mfIds(rows);
     var grid=document.createElement('div');grid.id='fp-mf-grid';grid.className='fp-rich-grid fp-cat-grid';
     wrapAll.appendChild(grid);
@@ -6577,7 +6599,7 @@ if('MutationObserver' in window){
     }
     await loadMore();
     maybeLoad();
-    console.log('[Atlas Monthly] /monthlyflyer/ rendered from sheet — '+ids.length+' ids');
+    console.log('[Atlas Monthly] '+path+' rendered from sheet — '+ids.length+' ids');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 })();
