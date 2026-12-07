@@ -1,3 +1,4 @@
+/* v195 (07DEC2026): Holiday Gift Guide links and header tidy. Desktop: the Atlas logo moves to the left edge and a gold GIFT GUIDE pill (/holiday-gift-guide/) sits between the logo and the search bar; under 1200px wide it reads GIFTS so the search bar keeps its room. Phones and tablets: a gold GIFTS pill (gift icon + GIFTS) left of the HOLIDAY FLYER pill; on narrow phones the icon drops, and on the narrowest the flyer pill reads FLYER, so both always fit. A new Gifts item (gift icon) sits right after Deals in the bottom bar. All header pills (HOLIDAY FLYER and GIFT GUIDE, desktop and phone) now sit on whole pixels with a 2px outline, so the outlines look sharp (were soft). Top menu: the grey divider lines between items and the dark red lines around Flyers and Deals are removed, and the space above and below the category names is smaller (10px / 9px, was 16px / 15px). The search box has the same space on both sides (24px). Block v195 near the top of the file. */
 /* v194 (04DEC2026): Flyers and Deals page top tiles (Flyer Tabs sheet tab) now honour optional 'Online Start' / 'Online End' columns, same as product rows: a tile outside its window is not shown (date only, or date + time like '2026-12-05 12:00', store time UTC-5). Blank cells or no such columns = always shown, as before. December flyer: new page /holiday-flyer/ (flip-book from Settings "holiday_flyer_flipbook_url", products from the new tab "Holiday Flyer Deals", gid 685510895, every row in sheet order); new deals page section HOLIDAY FLYER (Section ID holidayFlyer, rows of that tab marked yes in "Deals Page"; empty tab = hidden); /monthlyflyer/ and the BLACK FRIDAY section are unchanged. Header flyer pills follow window.ATLAS_FLYER_CHIP_URL when the chip label script sets it. Built from v193 (commit 569ed524). */
 /* v193 (04DEC2026): New Arrivals page (/new-arrivals/) now also shows products set to Pre-order in BigCommerce, even with 0 stock. Out of stock products that are not pre-order (Notify Me) stay hidden, as before. Order and everything else unchanged. Built from v192 (commit f6e20edf). */
 /* v192 (30NOV2026): Home "Continue where you left off" strip now reports to GA4 and Microsoft Clarity. Events: continue_strip_shown (tiles count), continue_strip_click (SKU, position, badge, what was clicked: photo, name, add_to_cart, checkout), continue_strip_clear. Clarity gets the same events plus a tag so recordings can be filtered to people who saw the strip. Nothing visible changes. Built from v191 (commit a5b58911). */
@@ -60,6 +61,131 @@
 /* v133 (29OCT2026): deals page (/flyers-and-deals/), /monthlyflyer/ and home went blank because Google Sheets refused the ~30 separate tab downloads per visit (429 "too many requests"). Fix: the sheet is now published (Atlas > Publish to site menu, and after every Friday push) as ONE file on our own server, /content/atlas-flyers-feed.json, and the site reads only that file. If the file cannot be read, each tab falls back to the old Google download, and if that also fails, the last good copy saved in the browser is used instead of showing nothing. */
 /* v132 (28OCT2026): filter bar (Brand / Price / Availability) now shows on 18 category pages that only had "Sort" (e.g. /safety-equipment/, /tool-belt-systems/, /concrete-masonry/rotary-hammers/). Cause: the BigCommerce category name ends in a space ("Safety Equipment "), SearchSpring stores the path without it, so the facet lookup found 0 products. Fix: trailing spaces are trimmed from the category path before asking SearchSpring. Covers any future category with the same typo. Also: on category layouts where the page name sits inside the product list box (e.g. /safety-equipment/), the filter bar is placed BELOW the page name instead of above it. */
 /* v131 (27OCT2026): product pages with options no longer leave the previous option's crossed-out "was" price on screen when the shopper picks an option that is not on sale (ticket ECOM-0015: Tuck Tape Blue showed $11.49 crossed out next to $12.99; 51 live products affected). Rule: when the theme hides the SAVE badge (picked option not on sale), the crossed-out lines are hidden too. Product area + sticky bar only. No price changes. */
+  // ==================== v195: HOLIDAY GIFT GUIDE LINKS + HEADER TIDY ====================
+  // Desktop (991px and up): Atlas logo moves to the left edge and a gold GIFT GUIDE pill sits between the logo and the
+  // search bar (label GIFTS under 1200px so the search keeps its room). Phones and tablets (990px and down): a gold GIFTS
+  // pill left of the HOLIDAY FLYER pill (icon drops, then the flyer pill reads FLYER, only when space is tight), and a Gifts
+  // item after Deals in the bottom bar. All header pills sit on whole pixels with a 2px outline. Top menu: no divider
+  // lines, less padding. Own class on purpose: the chip code further down rewrites every a.atlas-flyer-chip to the flyer.
+  (function () {
+    var CONFIG = { url: '/holiday-gift-guide/', label: 'GIFT GUIDE', icon: 'redeem', gold: '#c9a55a', logoW: 240 };
+    function add() {
+      if (document.getElementById('gg-head-chip')) return true;
+      var search = document.querySelector('.middle-header .header-search');
+      var flyer = document.querySelector('.middle-header .atlas-flyer-chip');
+      var head = document.querySelector('.middle-header');
+      if (!search || !flyer || !head) return false;
+      var st = document.createElement('style');
+      st.textContent = [
+        // desktop pill: same measurements as the Holiday Flyer pill (read off the live page), gold instead of red.
+        // Own class on purpose: the flyers script rewrites the text and link of every a.atlas-flyer-chip to the flyer.
+        '#gg-head-chip{order:-1;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border:1px solid ' + CONFIG.gold + ';border-radius:18px!important;color:#fff;background:transparent;font:700 12px/12px Roboto,sans-serif;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap;text-decoration:none;margin:0 14px 0 0;flex:0 0 auto;align-self:center;box-sizing:border-box}',
+        '#gg-head-chip:hover{background:rgba(201,165,90,.15);color:#fff}',
+        '#gg-head-chip .material-icons{font-size:16px;color:' + CONFIG.gold + '}',
+        // smaller laptops (under 1200px): shorter label GIFTS so the search bar keeps its room (icon alone did not read, Brijesh)
+        '#gg-head-chip .gg-s{display:none}',
+        '@media(max-width:1199px){#gg-head-chip{padding:0 12px}#gg-head-chip .gg-t{display:none}#gg-head-chip .gg-s{display:inline}}',
+        '.middle-header .header-search #quickSearch{min-width:0}',
+        // equal space on both sides of the search box (was 14px left, 45px right): 24px each
+        '@media(min-width:991px){#gg-head-chip{margin-right:24px!important}.middle-header .header-search #quickSearch{margin-right:0!important}' +
+          '.middle-header .header-search .atlas-flyer-chip{margin-left:24px!important}}',
+        // the search box hint ("Search the World's Best Tool Store") stays on one line when the box is narrower
+        '#quickSearch span.title{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block;max-width:100%}',
+        // desktop: logo moves to the left edge and its box shrinks to the logo, so the pill and search get that space
+        '@media(min-width:991px){.middle-header .container{display:flex;align-items:center}' +
+          '.middle-header .logo-container{flex:0 0 auto!important;width:auto!important;padding-right:18px}' +
+          // the logo picture is absolutely placed inside its link, so the box needs a real width (picture is 1000x243, drawn 70px tall)
+          '.middle-header .header-logo--center{text-align:left!important;justify-content:flex-start!important;flex:0 0 ' + CONFIG.logoW + 'px!important;width:' + CONFIG.logoW + 'px!important;margin:0!important}' +
+          '.middle-header .logo-container{align-self:stretch;display:flex!important;align-items:stretch}' +
+          '.middle-header .header-logo--center{align-self:stretch;height:auto!important}' +
+          '.middle-header .header-logo--center>a{display:flex!important;width:100%!important;height:100%!important;min-height:62px;margin-left:0!important}' +
+          '.middle-header .header-search{flex:1 1 auto!important;width:auto!important;min-width:0}' +
+          // top menu: no grey divider lines between items, and no dark red lines around Flyers and Deals (Brijesh 2026-12-07)
+          '.navPages-list .navPages-item{border-left:0!important;border-right:0!important}' +
+          // top menu: less space above and below the category names (was 16px / 15px, bar 54px tall)
+          '.navPages-list .navPages-item>.navPages-action{padding-top:10px!important;padding-bottom:9px!important}}',
+        // phone icon, placed left of the Holiday Flyer pill (that pill sits at right:98px)
+        '#gg-mob-chip{display:none}',
+        '@media(max-width:990px){#gg-head-chip{display:none!important}' +
+          // sharper outline on the phone Holiday Flyer pill too (1.5px drew as a soft line)
+          '#fp-mob-flyer{border-width:2px!important;box-sizing:border-box}' +
+          // seven items in the bottom bar: keep labels on one line
+          'ul.msb-new>li{flex:1 1 0!important;min-width:0}ul.msb-new .msb-l{white-space:nowrap;font-size:10px!important;letter-spacing:0!important}}',
+        // phone pill: gift icon + GIFTS, same type as the HOLIDAY FLYER pill. When the gap is tight the icon drops (gg-tight),
+        // and on the narrowest phones the flyer pill reads FLYER (gg-short) so both still fit between the logo and the search icon.
+        '@media(max-width:990px){#gg-mob-chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;position:absolute;top:50%;transform:translateY(-50%);height:30px;padding:0 9px;box-sizing:border-box;border:2px solid ' + CONFIG.gold + ';border-radius:18px!important;color:#fff;font:700 10.5px/1 Roboto,Arial,sans-serif;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;text-decoration:none;z-index:60}' +
+          '#gg-mob-chip .material-icons{font-size:14px;color:' + CONFIG.gold + '}#gg-mob-chip.gg-tight .material-icons{display:none}#gg-mob-chip.gg-tight{padding:0 8px}}',
+      ].join('\n');
+      document.head.appendChild(st);
+      var a = document.createElement('a');
+      a.id = 'gg-head-chip'; a.className = 'gg-head-chip'; a.href = CONFIG.url; a.title = 'Holiday Gift Guide';
+      a.innerHTML = '<i class="material-icons" aria-hidden="true">' + CONFIG.icon + '</i><span class="gg-t">' + CONFIG.label + '</span><span class="gg-s">GIFTS</span>';
+      search.insertBefore(a, search.firstChild);
+      var m = document.createElement('a');
+      m.id = 'gg-mob-chip'; m.href = CONFIG.url; m.setAttribute('aria-label', 'Holiday Gift Guide');
+      m.innerHTML = '<i class="material-icons" aria-hidden="true">' + CONFIG.icon + '</i><span>GIFTS</span>';
+      head.appendChild(m);
+      place();
+      return true;
+    }
+    // keep the phone icon just left of the Holiday Flyer pill, whatever that pill's width is.
+    // Both sit on whole pixels: the old translateY(-50%) put them on half pixels, which made the outlines look soft.
+    function place() {
+      var m = document.getElementById('gg-mob-chip'), f = document.getElementById('fp-mob-flyer'), h = document.querySelector('.middle-header');
+      if (!m || !f || !f.offsetWidth || !h) return;
+      var logo = document.querySelector('.middle-header .header-logo-image'), lr = logo && logo.offsetWidth ? logo.getBoundingClientRect().right : 98;
+      // try: icon + GIFTS with full flyer label; then GIFTS only; then GIFTS only with the flyer pill shortened to FLYER
+      // last step (very narrow phones, about 320px): the flyer pill also drops its tag icon
+      var steps = [[false, false, false], [true, false, false], [true, true, false], [true, true, true]];
+      for (var i = 0; i < steps.length; i++) {
+        m.classList.toggle('gg-tight', steps[i][0]); shortFlyer(f, steps[i][1]);
+        var fi = f.querySelector('.material-icons'); if (fi) fi.style.display = steps[i][2] ? 'none' : '';
+        f.style.paddingLeft = f.style.paddingRight = steps[i][2] ? '8px' : '';
+        f.style.width = ''; var fw = f.getBoundingClientRect().width; if (fw % 1 > 0.01) f.style.width = Math.ceil(fw) + 'px';
+        m.style.width = ''; var mw = m.getBoundingClientRect().width; if (mw % 1 > 0.01) m.style.width = Math.ceil(mw) + 'px';
+        var gap = innerWidth <= 340 ? 5 : 8, right = 98 + f.offsetWidth + gap;
+        m.style.right = right + 'px';
+        if (innerWidth - right - m.offsetWidth >= lr + 6) break;
+      }
+      var top = Math.round((h.clientHeight - 30) / 2) + 'px';
+      [m, f].forEach(function (e) { e.style.setProperty('top', top, 'important'); e.style.setProperty('transform', 'none', 'important'); });
+    }
+    // phone flyer pill label: full text from data-bk-label (set by the flyer code), or just the last word when space is tight
+    function shortFlyer(f, on) {
+      var full = f.getAttribute('data-bk-label') || 'HOLIDAY FLYER', icon = f.querySelector('.material-icons');
+      var want = on ? full.split(/\s+/).pop() : full;
+      var node = [].filter.call(f.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0];
+      if (node) { if (node.textContent !== want) node.textContent = want; } else if (icon) icon.insertAdjacentText('afterend', want);
+    }
+    // desktop pills (Gift Guide + Holiday Flyer): the header row is an odd height, so a 38px pill lands on a half pixel and its
+    // 1px outline blurs. Nudge each pill onto a whole pixel and draw a 2px outline (same fix as on phones).
+    function snap() {
+      [].forEach.call(document.querySelectorAll('.middle-header .header-search .atlas-flyer-chip, #gg-head-chip'), function (e) {
+        if (!e.offsetWidth) return;
+        e.style.setProperty('border-width', '2px', 'important');
+        e.style.position = 'relative'; e.style.top = '0px'; e.style.left = '0px';
+        var b = e.getBoundingClientRect(), fy = b.top - Math.floor(b.top), fx = b.left - Math.floor(b.left);
+        if (fy > 0.01) e.style.top = (fy >= 0.5 ? (1 - fy) : -fy).toFixed(3) + 'px';
+        if (fx > 0.01) e.style.left = (fx >= 0.5 ? (1 - fx) : -fx).toFixed(3) + 'px';
+        var w = e.getBoundingClientRect().width; if (w % 1 > 0.01) e.style.width = Math.ceil(w) + 'px';
+      });
+    }
+    // phone bottom bar: "Gifts" right after "Deals"
+    function bar() {
+      if (document.getElementById('gg-msb')) return true;
+      var deals = [].slice.call(document.querySelectorAll('ul.msb-new > li > a')).filter(function (a) { return /deals/i.test(a.textContent); })[0];
+      if (!deals) return false;
+      var li = document.createElement('li'); li.id = 'gg-msb';
+      li.innerHTML = '<a href="' + CONFIG.url + '"><span class="msb-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 7h-2.2A3 3 0 0 0 12 3.8 3 3 0 0 0 6.2 7H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h.2v8a1 1 0 0 0 1 1h13.6a1 1 0 0 0 1-1v-8H20a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1Zm-5-1.5A1 1 0 1 1 15 7h-2a1 1 0 0 1 2-1.5ZM9 5.5A1 1 0 0 1 11 7H9a1 1 0 0 1 0-1.5ZM5 9h6v1H5Zm1.2 3H11v7H6.2Zm11.6 7H13v-7h4.8ZM19 10h-6V9h6Z"/></svg></span><span class="msb-l">Gifts</span></a>';
+      deals.parentNode.parentNode.insertBefore(li, deals.parentNode.nextSibling);
+      return true;
+    }
+    var b = 0, bt = setInterval(function () { if (bar() || ++b > 60) clearInterval(bt); }, 250);
+    var n = 0, t = setInterval(function () { if (add() || ++n > 60) clearInterval(t); }, 250);
+    window.addEventListener('resize', function () { place(); [].forEach.call(document.querySelectorAll('#gg-head-chip, .middle-header .header-search .atlas-flyer-chip'), function (e) { e.style.width = ''; }); snap(); });
+    setInterval(place, 1000); setTimeout(snap, 600); setInterval(snap, 2000);
+  })();
+
   // ==================== v131: OPTION PRICE CROSS-OFF FIX ====================
   // Ticket ECOM-0015 (Tuck Tape): on a product with options where one option is on sale
   // and another is not, picking the not-on-sale option left the previous option's
