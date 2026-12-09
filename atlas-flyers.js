@@ -1,3 +1,4 @@
+/* v196 (09DEC2026): home Gear Up for Winter carousel slide (link /winter-gear/) gets 6 product hot spots over its existing Image Manager pictures: pulsing dot + name label, click opens the product (Milwaukee M200R hoodie, Mechanix CWKHT gloves, King KPH-125 heater, Husqvarna ST 269, DeWALT DCSNP2142Y2-CA, Makita SN400MP). Hover plays an effect drawn on a canvas: snow from the blowers and shovel, heat pulse on hoodie and gloves, glow and heat waves from the heater. Phones (square picture) play the effects one product at a time; dots are buttons so v137 one-tap skips them. Banner picture itself unchanged. Block fpWinterHot after fpHeroOneTap. */
 /* v195 (07DEC2026): Holiday Gift Guide links and header tidy. Desktop: the Atlas logo moves to the left edge and a gold GIFT GUIDE pill (/holiday-gift-guide/) sits between the logo and the search bar; under 1200px wide it reads GIFTS so the search bar keeps its room. Phones and tablets: a gold GIFTS pill (gift icon + GIFTS) left of the HOLIDAY FLYER pill; on narrow phones the icon drops, and on the narrowest the flyer pill reads FLYER, so both always fit. A new Gifts item (gift icon) sits right after Deals in the bottom bar. All header pills (HOLIDAY FLYER and GIFT GUIDE, desktop and phone) now sit on whole pixels with a 2px outline, so the outlines look sharp (were soft). Top menu: the grey divider lines between items and the dark red lines around Flyers and Deals are removed, and the space above and below the category names is smaller (10px / 9px, was 16px / 15px). The search box has the same space on both sides (24px). Block v195 near the top of the file. */
 /* v194 (04DEC2026): Flyers and Deals page top tiles (Flyer Tabs sheet tab) now honour optional 'Online Start' / 'Online End' columns, same as product rows: a tile outside its window is not shown (date only, or date + time like '2026-12-05 12:00', store time UTC-5). Blank cells or no such columns = always shown, as before. December flyer: new page /holiday-flyer/ (flip-book from Settings "holiday_flyer_flipbook_url", products from the new tab "Holiday Flyer Deals", gid 685510895, every row in sheet order); new deals page section HOLIDAY FLYER (Section ID holidayFlyer, rows of that tab marked yes in "Deals Page"; empty tab = hidden); /monthlyflyer/ and the BLACK FRIDAY section are unchanged. Header flyer pills follow window.ATLAS_FLYER_CHIP_URL when the chip label script sets it. Built from v193 (commit 569ed524). */
 /* v193 (04DEC2026): New Arrivals page (/new-arrivals/) now also shows products set to Pre-order in BigCommerce, even with 0 stock. Out of stock products that are not pre-order (Notify Me) stay hidden, as before. Order and everything else unchanged. Built from v192 (commit f6e20edf). */
@@ -248,6 +249,133 @@
       e.preventDefault();
       window.location.href=a.href;
     }, {capture:true, passive:false});
+  })();
+  // ==================== v196: HOME WINTER BANNER HOT SPOTS ====================
+  // The Gear Up for Winter carousel slide (link /winter-gear/) keeps its own Image Manager
+  // pictures. This only lays dots + hover effects over them: snow from the blowers/shovel,
+  // heat pulse on hoodie/glove, glow + heat waves on the heater. Dots are <button>s so the
+  // v137 one-tap code leaves them alone; a dot click opens that product. Phones (square
+  // picture, no hover) play the effects one product at a time on their own.
+  (function fpWinterHot(){
+    var CFG = {
+      slideHref: '/winter-gear/',
+      // boxes = [left, top, right, bottom] as fractions of the picture; src = effect origins; dir = snow throw
+      items: [
+        { label:'Milwaukee M12 Heated Hoodie',  url:'/milwaukee/MIL-M200R-20XX/',    fx:'heat',
+          d:{ box:[.287,.45,.399,.95], src:[[.326,.66],[.366,.66]] }, m:{ box:[.132,.68,.387,.99], src:[[.212,.827],[.286,.827]] } },
+        { label:'Mechanix Heated Gloves',       url:'/mechanix/MEC-CWKHT-05-XXX/',   fx:'heat',
+          d:{ box:[.400,.63,.464,.95], src:[[.430,.78]] },             m:{ box:[.414,.73,.548,.99], src:[[.48,.85]] } },
+        { label:'King 125,000 BTU Heater',      url:'/king-industrial/KING-KPH-125/', fx:'hot',
+          d:{ box:[.467,.70,.577,.95], src:[[.472,.78]] },             m:{ box:[.595,.78,.857,.99], src:[[.616,.833]] } },
+        { label:'Husqvarna ST 269 Snow Blower', url:'/husqvarna/HUSQ-970787303/',     fx:'snow', dir:[1.6,-2.6],
+          d:{ box:[.577,.45,.746,.96], src:[[.705,.49]] },             m:{ box:[.091,.36,.414,.62], src:[[.32,.376]] } },
+        { label:'DeWALT 60V Snow Blower',       url:'/dewalt/DEW-DCSNP2142Y2-CA/',    fx:'snow', dir:[-1.4,-2.8],
+          d:{ box:[.747,.48,.871,.96], src:[[.784,.66]] },             m:{ box:[.434,.38,.656,.63], src:[[.508,.477]] } },
+        { label:'Makita Snow Shovel',           url:'/makita/MAK-SN400MP/',           fx:'snow', dir:[-2.2,-2.4],
+          d:{ box:[.874,.44,.995,.96], src:[[.883,.696],[.894,.709],[.906,.726]] },             m:{ box:[.676,.36,.918,.62], src:[[.704,.498],[.723,.505],[.745,.513]] } }
+      ],
+      phoneCycleMs: 2600
+    };
+    if (location.pathname !== '/') return;
+    var css = '.fpwh-wrap{position:relative}.heroCarousel .fpwh-wrap>div.fpwh-layer{max-height:none!important;position:absolute!important;top:0!important;left:0!important;width:100%!important;height:100%!important;pointer-events:none;z-index:3}'
+      + '.fpwh-cv{position:absolute;top:0;left:0;width:100%!important;height:100%!important}'
+      + '.fpwh-hot{position:absolute;pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;margin:0;-webkit-tap-highlight-color:transparent}'
+      + '.fpwh-dot{position:absolute;left:50%;top:18%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2);border-radius:50%!important;display:block;background:#fff;box-shadow:0 0 0 calc(var(--d)/4.5) #0d2550}'
+      + '.fpwh-dot:after{content:"";position:absolute;inset:-3px;border-radius:50%!important;border:2px solid #9fd3ff;animation:fpwhRip 1.8s infinite}'
+      + '@keyframes fpwhRip{from{transform:scale(1);opacity:1}to{transform:scale(2.6);opacity:0}}'
+      + '.fpwh-lab{position:absolute;left:50%;top:18%;transform:translate(-50%,-150%);white-space:nowrap;background:#fff;color:#0d2550;font:700 13px Arial,sans-serif;padding:5px 10px;border-radius:20px;opacity:0;transition:opacity .2s;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none}'
+      + '.fpwh-hot:hover .fpwh-lab,.fpwh-hot:focus-visible .fpwh-lab{opacity:1}'
+      + '@media (hover:none){.fpwh-lab{display:none}}';
+    function run(){
+      var link = document.querySelector('.heroCarousel a.slick-slide:not(.slick-cloned)[href*="' + CFG.slideHref + '"]');
+      if (!link) return false;
+      if (!document.getElementById('fpwh-css')) { var st = document.createElement('style'); st.id = 'fpwh-css'; st.textContent = css; document.head.appendChild(st); }
+      var views = [];
+      [['.desktop-only','d'],['.mobile-only','m']].forEach(function(pair){
+        var box = link.querySelector('.heroCarousel-image-wrapper ' + pair[0]);
+        if (!box || box.querySelector('.fpwh-layer')) return;
+        box.classList.add('fpwh-wrap');
+        var layer = document.createElement('div'); layer.className = 'fpwh-layer';
+        var cv = document.createElement('canvas'); cv.className = 'fpwh-cv'; layer.appendChild(cv);
+        var v = { box:box, layer:layer, cv:cv, cx:cv.getContext('2d'), map:pair[1], active:null, parts:[], W:0, H:0, t0:0 };
+        CFG.items.forEach(function(it){
+          var b = it[pair[1]].box, h = document.createElement('button');
+          h.type = 'button'; h.className = 'fpwh-hot'; h.setAttribute('aria-label', 'Shop ' + it.label);
+          h.style.cssText = 'left:' + b[0]*100 + '%;top:' + b[1]*100 + '%;width:' + (b[2]-b[0])*100 + '%;height:' + (b[3]-b[1])*100 + '%';
+          h.innerHTML = '<span class="fpwh-dot"></span><span class="fpwh-lab">' + it.label + '</span>';
+          var on = function(){ v.active = it; v.t0 = performance.now(); v.user = true; };
+          var off = function(){ if (v.active === it) v.active = null; v.user = false; };
+          h.addEventListener('mouseenter', on); h.addEventListener('mouseleave', off);
+          h.addEventListener('focus', on); h.addEventListener('blur', off);
+          h.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); window.location.href = it.url; });
+          layer.appendChild(h);
+        });
+        box.appendChild(layer);
+        views.push(v);
+      });
+      function size(v){
+        var r = v.box.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        if (r.width === v.W && r.height === v.H) return;
+        v.W = r.width; v.H = r.height; v.cv.width = Math.round(v.W*dpr); v.cv.height = Math.round(v.H*dpr);
+        v.cx.setTransform(dpr,0,0,dpr,0,0);
+        v.layer.style.setProperty('--d', Math.max(7, Math.min(14, v.W/100)) + 'px');
+      }
+      var cyc = 0, cycAt = 0;
+      function frame(now){
+        var showing = link.classList.contains('slick-active') && !document.hidden;
+        views.forEach(function(v){
+          if (!v.box.offsetWidth) return;
+          size(v);
+          var cx = v.cx, W = v.W, H = v.H, k = W/1000;
+          if (!v.user && v.map === 'm') {       // phone: products take turns
+            if (!showing) v.active = null;
+            else if (now - cycAt > CFG.phoneCycleMs || !v.active) { v.active = CFG.items[cyc++ % CFG.items.length]; v.t0 = now; cycAt = now; }
+          }
+          if (!showing && !v.parts.length && !v.active) { cx.clearRect(0,0,W,H); return; }
+          cx.clearRect(0,0,W,H);
+          var it = showing ? v.active : null;
+          if (it) {
+            var g = it[v.map], t = (now - v.t0)/1000;
+            if (it.fx === 'snow') g.src.forEach(function(s){
+              for (var i = 0, n = Math.ceil(4/g.src.length); i < n; i++) v.parts.push({ x:s[0]*W, y:s[1]*H, vx:(it.dir[0]+(Math.random()-.5)*1.4)*k, vy:(it.dir[1]+(Math.random()-.5)*1.2)*k, r:(1+Math.random()*2.2)*k, life:1 });
+            });
+            cx.globalCompositeOperation = 'screen';
+            if (it.fx === 'heat') {
+              var a = .45 + .35*Math.sin(t*5), R = (v.map === 'm' ? 60 : 26)*k;
+              g.src.forEach(function(s){
+                var x = s[0]*W, y = s[1]*H, gr = cx.createRadialGradient(x,y,0,x,y,R);
+                gr.addColorStop(0,'rgba(255,190,60,'+a+')'); gr.addColorStop(.6,'rgba(255,110,20,'+a*.5+')'); gr.addColorStop(1,'rgba(255,80,0,0)');
+                cx.fillStyle = gr; cx.beginPath(); cx.arc(x,y,R,0,7); cx.fill();
+              });
+            }
+            if (it.fx === 'hot') {
+              var s = g.src[0], x = s[0]*W, y = s[1]*H, sc = v.map === 'm' ? 2.2 : 1;
+              var gr2 = cx.createRadialGradient(x,y,0,x,y,40*k*sc);
+              gr2.addColorStop(0,'rgba(255,150,40,.85)'); gr2.addColorStop(1,'rgba(255,60,0,0)');
+              cx.fillStyle = gr2; cx.beginPath(); cx.arc(x,y,40*k*sc,0,7); cx.fill();
+              cx.lineWidth = 2*k*sc;
+              for (var j = 0; j < 4; j++) {
+                var ph = (t*1.2 + j/4) % 1, xx = x - ph*70*k*sc;
+                cx.strokeStyle = 'rgba(255,170,90,' + (1-ph)*.7 + ')'; cx.beginPath();
+                for (var yy = -14; yy <= 14; yy += 2) { var px = xx + Math.sin(yy*.35 + t*9)*3*k*sc; if (yy === -14) cx.moveTo(px, y+yy*k*sc); else cx.lineTo(px, y+yy*k*sc); }
+                cx.stroke();
+              }
+            }
+            cx.globalCompositeOperation = 'source-over';
+          }
+          for (var i = v.parts.length-1; i >= 0; i--) {
+            var q = v.parts[i]; q.vy += .06*k; q.x += q.vx; q.y += q.vy; q.life -= .012;
+            if (q.life <= 0 || q.y > H) { v.parts.splice(i,1); continue; }
+            cx.fillStyle = 'rgba(255,255,255,' + Math.min(1, q.life*1.4) + ')'; cx.beginPath(); cx.arc(q.x,q.y,q.r,0,7); cx.fill();
+          }
+        });
+        requestAnimationFrame(frame);
+      }
+      if (views.length) requestAnimationFrame(frame);
+      return true;
+    }
+    var tries = 0;
+    (function wait(){ if (run() || ++tries > 40) return; setTimeout(wait, 250); })();
   })();
 /* v130 (26OCT2026): SearchSpring tag landing pages (/shop/?tag=...) no longer print the campaign name above the banner: the theme h1.page-heading, the SearchSpring h3.ss__title and the breadcrumbs are hidden there, so the page is banner then products (Brijesh). Style is injected immediately so the heading never flashes. Base: v129. */
 /* v129 (26OCT2026): STIHL battery product pages no longer show gas-engine items (MotoMix fuel, 2-cycle engine oil, HP Ultra) in the SearchSpring "Customers Also Bought / Viewed" strips (ticket ECOM-0010: a customer bought MotoMix suggested on an MSA 220 battery saw). Battery page = brand STIHL and a STIHL battery model SKU (MSA/FSA/BGA/HSA/RMA/KMA/AP/AK/AL...) or battery/cordless/lithium in the name. Bar & chain oil still shows. Gas STIHL pages and other brands unchanged. */
