@@ -395,6 +395,7 @@ var GIDS = {
   sectionOrder: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=1373796339',
   allCoupons: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=1364979606',
   holidayCoupons: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=685510895',
+  batteryCoupons: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=1443565747',
   saleDoorbusters: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=760549607',
   saleEveryday: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=391526627',
   saleHalfPrice: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=653360992',
@@ -5753,6 +5754,7 @@ if('MutationObserver' in window){
 
 (function(){
   var MF_PATH='/monthlyflyer/';
+  var BB_PATH='/battery-bonanza/';
   var HF_PATH='/holiday-flyer/';
   var HF_DEFAULT_BOOK='https://flyer.atlas-machinery.com/flip-book/788627/2732164';
   var MF_DEFAULT_BOOK='https://flyer.atlas-machinery.com/flip-book/788627/2654093';
@@ -5771,7 +5773,8 @@ if('MutationObserver' in window){
   document.addEventListener('DOMContentLoaded',fixChips);
   setTimeout(fixChips,1500);setTimeout(fixChips,4000);
   var isHF=(path===HF_PATH);
-  if(path!==MF_PATH&&path!=='/monthly-flyer/'&&!isHF)return;
+  var isBB=(path===BB_PATH);
+  if(path!==MF_PATH&&path!=='/monthly-flyer/'&&!isHF&&!isBB)return;
   (function(){
     if(document.getElementById('fp-mf-top'))return;
     var s=document.createElement('style');s.id='fp-mf-top';
@@ -5804,8 +5807,9 @@ if('MutationObserver' in window){
   }
   async function run(){
     if(window.__fpMonthlyRun)return;window.__fpMonthlyRun=1;
-    var host=document.getElementById(isHF?'fp-holiday-flyer':'fp-monthly-flyer')||document.querySelector('.page-content')||document.querySelector('main.page')||document.getElementById('main-content');
+    var host=document.getElementById(isBB?'fp-battery-bonanza':isHF?'fp-holiday-flyer':'fp-monthly-flyer')||document.querySelector('.page-content')||document.querySelector('main.page')||document.getElementById('main-content');
     if(!host){console.warn('[Atlas Monthly] no host element');return;}
+    if(isBB&&host.id==='fp-battery-bonanza')host.innerHTML='';
     mfCss();
     STORE_TOKEN=STORE_TOKEN||window.BC_STOREFRONT_TOKEN||window.global_bct||'';
     await fpEnsureTileData();
@@ -5813,11 +5817,11 @@ if('MutationObserver' in window){
     catWidenContainer();
     var wrapAll=document.createElement('div');wrapAll.id='fp-mf-wrap';
     host.appendChild(wrapAll);
-    var book=isHF?((SETTINGS.holiday_flyer_flipbook_url||'').trim()||HF_DEFAULT_BOOK):((SETTINGS.monthly_flyer_flipbook_url||'').trim()||MF_DEFAULT_BOOK);
+    var book=isBB?(SETTINGS.battery_bonanza_flipbook_url||'').trim():isHF?((SETTINGS.holiday_flyer_flipbook_url||'').trim()||HF_DEFAULT_BOOK):((SETTINGS.monthly_flyer_flipbook_url||'').trim()||MF_DEFAULT_BOOK);
     if(book&&book.toLowerCase()!=='none'&&book.toLowerCase()!=='no'){
-      wrapAll.insertAdjacentHTML('beforeend','<div id="fp-mf-book"><iframe src="'+esc(book)+'" title="'+(isHF?'Holiday Flyer':'Monthly Flyer')+'" loading="eager" allowfullscreen allow="fullscreen; clipboard-write"></iframe></div>');
+      wrapAll.insertAdjacentHTML('beforeend','<div id="fp-mf-book"><iframe src="'+esc(book)+'" title="'+(isBB?'Battery Bonanza Flyer':isHF?'Holiday Flyer':'Monthly Flyer')+'" loading="eager" allowfullscreen allow="fullscreen; clipboard-write"></iframe></div>');
     }
-    var rows=isHF?await fetchCSV('holidayCoupons',GIDS.holidayCoupons):await fetchCSV('allCoupons',GIDS.allCoupons);
+    var rows=isBB?await fetchCSV('batteryCoupons',GIDS.batteryCoupons):isHF?await fetchCSV('holidayCoupons',GIDS.holidayCoupons):await fetchCSV('allCoupons',GIDS.allCoupons);
     var ids=mfIds(rows);
     var grid=document.createElement('div');grid.id='fp-mf-grid';grid.className='fp-rich-grid fp-cat-grid';
     wrapAll.appendChild(grid);
