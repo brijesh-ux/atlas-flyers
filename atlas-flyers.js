@@ -749,8 +749,10 @@ function fpRowLive(r){
       else if(k&&Object.prototype.hasOwnProperty.call(m,k)&&!m[k])out.push({el:el,k:k,i:i});
     });
     out.sort(function(x,y){return y.i-x.i;});
+    var late=[];
     out.forEach(function(o){
-      if(isNaN(o.i)||sk.slideCount<=1)return;
+      if(isNaN(o.i))return;
+      if(sk.slideCount<=1){late.push(o);return;}
       if(!o.sheet)(held[o.k]=held[o.k]||[]).push(o.el);
       sk.removeSlide(o.i);
     });
@@ -768,6 +770,12 @@ function fpRowLive(r){
       var n=sk.slideCount,pos=x.pos>0?Math.min(x.pos,n+1):n+1;
       if(pos<=1)sk.addSlide(html,0,true);else sk.addSlide(html,pos-2);
       have[k]=1;
+    });
+    late.forEach(function(o){
+      var i=parseInt(o.el.getAttribute('data-slick-index'),10);
+      if(isNaN(i)||sk.slideCount<=1||!hs.contains(o.el))return;
+      if(!o.sheet)(held[o.k]=held[o.k]||[]).push(o.el);
+      sk.removeSlide(i);
     });
     return true;
   }
