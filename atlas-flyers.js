@@ -3466,7 +3466,8 @@ async function fpBrandPathForQuery(q){
     return map.full[nq]||(map.full[nq]===undefined?map.short[nq]:null)||null;
   }catch(e){return null;}
 }
-var FP_SS_DEFAULT_SORT={'/winter-gear/':'discount'};
+var FP_SS_DEFAULT_SORT={'/winter-gear/':'discount','/milwaukee-promotions/':'bestselling'};
+var FP_PROMO_SCOPE={'/milwaukee-promotions/':'ss:brands:Milwaukee|Stiletto Tool|Empire'};
 var FP_CAT_RULES={'/winter-gear/':{hide:[66308,66315,66319,66320,66321],last:[65065,65067,90757]}};
 var FP_CAT_MIX={'/winter-gear/':[
   {name:'Snow Blowers and Shovels',re:/snow|shovel|scraper/i},
@@ -4096,6 +4097,7 @@ function ssSearchUrl(catPath,f,page,perPage){
   else if(catPath==='ss:on-sale')u+='&bgfilter.ss_on_sale=1';
   else if(catPath&&catPath.indexOf('ss:q:')===0)u+='&q='+encodeURIComponent(catPath.slice(5));
   else if(catPath&&catPath.indexOf('ss:tag:')===0)u+='&tag='+encodeURIComponent(catPath.slice(7));
+  else if(catPath&&catPath.indexOf('ss:brands:')===0)catPath.slice(10).split('|').forEach(function(b){u+='&bgfilter.brand='+encodeURIComponent(b);});
   else if(catPath&&catPath.indexOf('ss:brand:')===0)u+='&bgfilter.brand='+encodeURIComponent(catPath.slice(9));
   else u+='&bgfilter.categories_hierarchy='+encodeURIComponent(catPath);
   f.brands.forEach(function(b){u+='&filter.brand='+encodeURIComponent(b);});
@@ -5497,7 +5499,7 @@ async function initCategoryTiles(rerun){
       try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
     }
     var newestModeEarly=/^\/new-arrivals\//.test(location.pathname);
-    var catPath=await fpCatPathFromTree();
+    var catPath=FP_PROMO_SCOPE[location.pathname]||await fpCatPathFromTree();
     if(!catPath)catPath=ssCatPath();
     if(!catPath)catPath=({"/winter-gear/":"Winter Gear","/lifestyle/drinkware-coolers/":"Drinkware & Coolers","/lifestyle/coffee-machines/":"Coffee Machines","/lifestyle/coffee-care-accessories/":"Coffee Care & Accessories","/lifestyle/pets-outdoor/":"Pets & Outdoor"})[location.pathname]||null;
     var fParams=ssFParams();
@@ -5515,7 +5517,7 @@ async function initCategoryTiles(rerun){
     }
     var ssMode=(fParams.any||(newestModeEarly&&themeSort&&themeSort!=='newest')||!!FP_SS_DEFAULT_SORT[location.pathname])&&!!catPath;
     var items=newestModeEarly?[]:catCollectItems(grid);
-    if(!newestModeEarly&&!items.length)return;
+    if(!newestModeEarly&&!items.length&&!FP_PROMO_SCOPE[location.pathname])return;
 
     await fpEnsureTileData();
     catInjectInfra();
