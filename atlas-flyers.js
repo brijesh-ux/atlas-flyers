@@ -5,6 +5,28 @@ try{var _q=location.search;["promo","utm_campaign"].forEach(function(k){var _m=_
 })();
   (function () {
     var CONFIG = { url: '/holiday-gift-guide/', label: 'GIFT GUIDE', icon: 'redeem', gold: '#c9a55a', logoW: 240 };
+    var GG_END = '2026-12-26 00:00', ggSet = '', ggRead = false;
+    function ggEnd() {
+      var m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(String(ggSet || GG_END).trim());
+      return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], (+(m[4] || 0)) + 5, +(m[5] || 0)) : NaN;
+    }
+    function ggGate() {
+      var e = ggEnd(), over = !isNaN(e) && Date.now() >= e;
+      document.documentElement.classList.toggle('gg-over', over);
+      if (over && ggRead && location.pathname.replace(/\/*$/, '/').toLowerCase() === CONFIG.url) location.replace('/');
+    }
+    (function () { var gs = document.createElement('style'); gs.textContent = 'html.gg-over #gg-head-chip,html.gg-over #gg-mob-chip,html.gg-over #gg-msb{display:none!important}'; (document.head || document.documentElement).appendChild(gs); })();
+    function ggLoad() {
+      var p;
+      try { p = window.fpLoadFeed ? window.fpLoadFeed() : fetch('/content/atlas-flyers-feed.json?v=' + Math.floor(Date.now() / 12e4)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.tabs; }); }
+      catch (e) { ggRead = true; ggGate(); return; }
+      Promise.resolve(p).then(function (tabs) {
+        var t = tabs && tabs['1171524966'], m = typeof t === 'string' ? /(?:^|\n)gift_guide_end,("?)([^",\r\n]*)\1/.exec(t) : null;
+        if (m) ggSet = m[2].trim();
+        ggRead = true; ggGate();
+      }).catch(function () { ggRead = true; ggGate(); });
+    }
+    ggGate(); setTimeout(ggLoad, 60); setInterval(ggGate, 60000);
     function add() {
       if (document.getElementById('gg-head-chip')) return true;
       var search = document.querySelector('.middle-header .header-search');
