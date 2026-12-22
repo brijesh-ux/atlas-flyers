@@ -396,6 +396,7 @@ var GIDS = {
   allCoupons: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=1364979606',
   holidayCoupons: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=685510895',
   batteryCoupons: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=1443565747',
+  homeCarousel: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=1517426395',
   saleDoorbusters: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=760549607',
   saleEveryday: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=391526627',
   saleHalfPrice: 'https://docs.google.com/spreadsheets/d/1T4QrN-C-eQOq6vfTjRIQFx3Duces5zB-a_jTgMSPIpY/export?format=csv&gid=653360992',
@@ -702,6 +703,41 @@ function fpRowLive(r){
   if(e&&t>e)return false;
   return true;
 }
+(function fpHomeCarouselDates(){
+  if(location.pathname!=='/')return;
+  var KEY='homeCarousel', held={};
+  function norm(u){
+    u=String(u||'').trim(); if(!u)return '';
+    try{var a=new URL(u,location.origin);return (a.pathname.replace(/\/+$/,'')+a.search+a.hash).toLowerCase();}catch(e){return '';}
+  }
+  function plan(rows){
+    var m={};
+    (rows||[]).forEach(function(r){var k=norm(r['Slide Link']);if(!k)return;m[k]=!!m[k]||fpRowLive(r);});
+    return m;
+  }
+  function apply(m){
+    var hs=document.querySelector('.heroCarousel'),sk=hs&&hs.slick;
+    if(!sk||!sk.$slides||typeof sk.removeSlide!=='function')return false;
+    var out=[];
+    [].forEach.call(hs.querySelectorAll('.slick-slide:not(.slick-cloned)'),function(el){
+      var a=(el.matches&&el.matches('a[href]'))?el:el.querySelector('a[href]'),k=a?norm(a.getAttribute('href')):'';
+      if(k&&Object.prototype.hasOwnProperty.call(m,k)&&!m[k])out.push({el:el,k:k,i:parseInt(el.getAttribute('data-slick-index'),10)});
+    });
+    out.sort(function(x,y){return y.i-x.i;});
+    out.forEach(function(o){
+      if(isNaN(o.i)||sk.slideCount<=1)return;
+      (held[o.k]=held[o.k]||[]).push(o.el);
+      sk.removeSlide(o.i);
+    });
+    Object.keys(held).forEach(function(k){
+      if(!Object.prototype.hasOwnProperty.call(m,k)||m[k]){held[k].forEach(function(el){sk.addSlide(el);});delete held[k];}
+    });
+    return true;
+  }
+  function run(rows){var m=plan(rows),n=0;(function wait(){if(apply(m)||++n>60)return;setTimeout(wait,250);})();}
+  try{var raw=localStorage.getItem('fp_csv_'+KEY);if(raw){var c=JSON.parse(raw);if(c&&c.d)run(parseCSV(c.d));}}catch(e){}
+  fetchCSV(KEY,GIDS.homeCarousel).then(run).catch(function(){});
+})();
 function fpSinkOos(grid){
   if(!grid)return;
   var cards=[].slice.call(grid.querySelectorAll('.fp-rich'));
