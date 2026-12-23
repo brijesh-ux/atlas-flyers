@@ -2261,6 +2261,8 @@ var SECTION_ID_TO_DOM = {
   coupons:'fp-sec-coupons',
   monthlyFlyer:'fp-sec-monthlyFlyer',
   holidayFlyer:'fp-sec-holidayFlyer',
+  batteryBonanza:'fp-sec-batteryBonanza',
+  makitaDeals:'fp-sec-makitaDeals',
   endingSoon:'fp-sec-ending',
   toolStorage:'fp-sec-toolStorage',
   makitaKits:'fp-sec-makitaKits',
@@ -2871,7 +2873,7 @@ async function init(){
   renderFAQs();
   setupScrollSave();
 
-  var keys=['flyerTabs','shopByBrand','bundles','coupons','trendingProducts','trendingDeals','newFeatured','topSearched','flashSales','priceDrop','bogo','hotDeals','under99','freeKit','freeBattery','atlasExclusive','countdown','dealOfDay','staffPicks','lastChance','videoSection','shopByTrade','tradeDeals','toolStorage','makitaKits','stihlSaws','bonusGoods','dewaltKits','milwaukeeKits','festoolKits','hoseKits','giftDeals','sawstopDeals','dewaltBF','promoBanners','faqs','sectionOrder','allCoupons','holidayCoupons'];
+  var keys=['flyerTabs','shopByBrand','bundles','coupons','trendingProducts','trendingDeals','newFeatured','topSearched','flashSales','priceDrop','bogo','hotDeals','under99','freeKit','freeBattery','atlasExclusive','countdown','dealOfDay','staffPicks','lastChance','videoSection','shopByTrade','tradeDeals','toolStorage','makitaKits','stihlSaws','bonusGoods','dewaltKits','milwaukeeKits','festoolKits','hoseKits','giftDeals','sawstopDeals','dewaltBF','promoBanners','faqs','sectionOrder','allCoupons','holidayCoupons','batteryCoupons','makitaPromo'];
   var promises=keys.map(function(k){return fetchCSV(k,GIDS[k]);});
   var results=await Promise.all(promises.concat([loadServerCart()]));
   keys.forEach(function(k,i){SECTION_DATA[k]=results[i]||[];});
@@ -2905,6 +2907,18 @@ async function init(){
       if(yes&&!hfSeenDeal[pid]){hfSeenDeal[pid]=1;hfDealIds.push(pid);}});
   });
   SECTION_DATA.holidayFlyer=(hfHasFlag?hfDealIds:hfAllIds).map(function(id){return {'Product ID':id};});
+  function fpTabSection(tabKey,endKey){
+    var seen={},out=[],end=String(SETTINGS[endKey]||'').trim();
+    (SECTION_DATA[tabKey]||[]).forEach(function(r){
+      String(r['Big Commerce Product ID']||r['BigCommerce Product ID']||r['Product ID']||'').split(',').forEach(function(pid){
+        pid=pid.trim();if(!pid||seen[pid])return;seen[pid]=1;
+        var o={'Product ID':pid};if(end)o['Online End']=end;out.push(o);
+      });
+    });
+    return out;
+  }
+  SECTION_DATA.batteryBonanza=fpTabSection('batteryCoupons','battery_bonanza_section_end');
+  SECTION_DATA.makitaDeals=fpTabSection('makitaPromo','makita_deals_section_end');
 
 
   var faqRows=SECTION_DATA.faqs||[];
@@ -2934,6 +2948,8 @@ async function init(){
   fpEnsureSection('stihlSaws','STIHL CHAINSAW DEALS');
   fpEnsureSection('dewaltBF','DEWALT BLACK FRIDAY ONLINE ONLY DEALS');
   fpEnsureSection('holidayFlyer','HOLIDAY FLYER');
+  fpEnsureSection('batteryBonanza','BATTERY BONANZA');
+  fpEnsureSection('makitaDeals','MAKITA BOXING WEEK DEALS');
   fpEnsureSection('dewaltKits','BLACK FRIDAY DEWALT KITS');
   fpEnsureSection('milwaukeeKits','BLACK FRIDAY MILWAUKEE KITS');
   fpEnsureSection('festoolKits','BLACK FRIDAY FESTOOL BUNDLES');
