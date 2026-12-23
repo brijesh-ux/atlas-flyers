@@ -3058,24 +3058,34 @@ function fpPinnedTop(){
 }
 var fpGlideRun=0;
 function fpGlideTo(el){
-  var run=++fpGlideRun,stop=false,lastSet=null,t0=performance.now(),y0=window.pageYOffset,D=900,H=2500,evs=['wheel','touchstart','keydown','mousedown'];
+  var run=++fpGlideRun,stop=false,lastSet=null,t0=performance.now(),y0=window.pageYOffset,D=900,H=2500,evs=['wheel','touchstart','touchmove','keydown','mousedown'];
+  var de=document.documentElement,sb=de.style.scrollBehavior;
   function user(){stop=true;}
-  function end(){evs.forEach(function(e){window.removeEventListener(e,user,{capture:true});});}
-  evs.forEach(function(e){window.addEventListener(e,user,{passive:true,capture:true});});
+  function end(){evs.forEach(function(e){window.removeEventListener(e,user,{capture:true});});try{de.style.scrollBehavior=sb;}catch(x){}}
   function want(){
     var maxY=Math.max(0,(document.documentElement.scrollHeight||0)-window.innerHeight);
     return Math.min(maxY,Math.max(0,window.pageYOffset+el.getBoundingClientRect().top-fpPinnedTop()-8));
   }
-  function frame(now){
-    if(lastSet!==null&&Math.abs(window.pageYOffset-lastSet)>3)stop=true;
-    if(stop||run!==fpGlideRun||!document.body.contains(el)){end();return;}
-    var p=Math.min(1,(now-t0)/D),e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,w=want();
-    var y=p<1?y0+(w-y0)*e:w;
-    if(Math.abs(window.pageYOffset-y)>=1)window.scrollTo({top:y,behavior:'instant'});
-    lastSet=window.pageYOffset;
-    if(now-t0<D+H)requestAnimationFrame(frame);else end();
+  function plain(){
+    end();
+    try{var y=window.pageYOffset+el.getBoundingClientRect().top-fpSectionOffset()-8;window.scrollTo(0,y<0?0:y);}catch(x){try{el.scrollIntoView();}catch(z){}}
   }
-  requestAnimationFrame(frame);
+  function frame(now){
+    try{
+      if(stop||run!==fpGlideRun||!document.body.contains(el)){end();return;}
+      var t=(typeof now==='number'&&now>=t0?now:performance.now())-t0,p=Math.min(1,t/D),e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,w=want();
+      if(p>=1&&lastSet!==null&&Math.abs(window.pageYOffset-lastSet)>3&&Math.abs(window.pageYOffset-w)>6){end();return;}
+      var y=p<1?y0+(w-y0)*e:w;
+      if(Math.abs(window.pageYOffset-y)>=1)window.scrollTo(0,y);
+      lastSet=window.pageYOffset;
+      if(t<D+H)requestAnimationFrame(frame);else end();
+    }catch(x){plain();}
+  }
+  try{
+    de.style.scrollBehavior='auto';
+    evs.forEach(function(e){window.addEventListener(e,user,{passive:true,capture:true});});
+    requestAnimationFrame(frame);
+  }catch(x){plain();}
 }
 function fpScrollToSectionKey(bk){
   var t=fpResolveSection(bk); if(!t) return false;
