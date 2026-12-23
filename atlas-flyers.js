@@ -1097,8 +1097,7 @@ function renderFlyerTabs(){
         }
       }
     }
-    var y=window.pageYOffset+strip.getBoundingClientRect().top-offset-8;
-    window.scrollTo({top:y<0?0:y,behavior:'smooth'});
+    fpGlideTo(strip);
   });
   setupFlyerArrows();
 }
@@ -2013,7 +2012,7 @@ async function renderTradeDeals(){
 
 var TAG_SECS={
   giftDeals:{title:'GIFTS',eyebrow:'Gifts',setting:'show_gift_deals',ico:'gift'},
-  sawstopDeals:{title:'SAWSTOP DEALS',eyebrow:'SawStop',setting:'show_sawstop_deals',ico:'tag',style:'card',links:true}
+  sawstopDeals:{title:'SAWSTOP DEALS',eyebrow:'SawStop',setting:'show_sawstop_deals',end:'sawstop_deals_section_end',ico:'tag',style:'card',links:true}
 };
 var TAG_ROWS={};
 var FP_TAG_ICO={
@@ -2054,6 +2053,8 @@ function fpTagLabel(key,g){
 async function renderTagSection(key){
   var sec=TAG_SECS[key], sid='fp-sec-'+key, gid='fp-'+key+'-strip';
   if(!getSetting(sec.setting,true)){hide(sid);return;}
+  var secEnd=sec.end?String(SETTINGS[sec.end]||'').trim():'';
+  if(secEnd&&!fpRowLive({'Online End':secEnd})){hide(sid);return;}
   var rows=SECTION_DATA[key]||[];
   var host=$('fp-'+key);
   if(!rows.length||!host){hide(sid);return;}
@@ -3050,10 +3051,35 @@ function fpSectionOffset(){
   }
   return Math.max(0,Math.min(offset,300));
 }
+function fpPinnedTop(){
+  var off=0,a=[].slice.call(document.querySelectorAll('#atlas-promo-bar,.atlas-promo-bar,.sticky-header')).map(function(e){var p=getComputedStyle(e).position;return (p==='fixed'||p==='sticky')?e.getBoundingClientRect():null;}).filter(function(r){return r&&r.height>0&&r.height<200;}).sort(function(x,y){return x.top-y.top;});
+  a.forEach(function(r){if(r.top<=off+2&&r.bottom>off)off=r.bottom;});
+  return Math.min(off,300);
+}
+var fpGlideRun=0;
+function fpGlideTo(el){
+  var run=++fpGlideRun,stop=false,lastSet=null,t0=performance.now(),y0=window.pageYOffset,D=900,H=2500,evs=['wheel','touchstart','keydown','mousedown'];
+  function user(){stop=true;}
+  function end(){evs.forEach(function(e){window.removeEventListener(e,user,{capture:true});});}
+  evs.forEach(function(e){window.addEventListener(e,user,{passive:true,capture:true});});
+  function want(){
+    var maxY=Math.max(0,(document.documentElement.scrollHeight||0)-window.innerHeight);
+    return Math.min(maxY,Math.max(0,window.pageYOffset+el.getBoundingClientRect().top-fpPinnedTop()-8));
+  }
+  function frame(now){
+    if(lastSet!==null&&Math.abs(window.pageYOffset-lastSet)>3)stop=true;
+    if(stop||run!==fpGlideRun||!document.body.contains(el)){end();return;}
+    var p=Math.min(1,(now-t0)/D),e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,w=want();
+    var y=p<1?y0+(w-y0)*e:w;
+    if(Math.abs(window.pageYOffset-y)>=1)window.scrollTo({top:y,behavior:'instant'});
+    lastSet=window.pageYOffset;
+    if(now-t0<D+H)requestAnimationFrame(frame);else end();
+  }
+  requestAnimationFrame(frame);
+}
 function fpScrollToSectionKey(bk){
   var t=fpResolveSection(bk); if(!t) return false;
-  var y=Math.max(0, window.pageYOffset+t.getBoundingClientRect().top-fpSectionOffset()-8);
-  window.scrollTo({top:y,behavior:'smooth'});
+  fpGlideTo(t);
   return true;
 }
 window.fpScrollToSectionKey=fpScrollToSectionKey;
