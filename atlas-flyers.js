@@ -906,7 +906,7 @@ function richCard(p,m){
   var hasDiscount=(priceMode!=='normal');
   var ribbonHtml='';
   if(hasDiscount&&savePct>0){
-    var ribbonLabel=(savePct<10)?('$'+saveAmt.toFixed(2)+' off'):(savePct+'% Off');
+    var ribbonLabel=(savePct<10)?('$'+saveAmt.toFixed(2).replace(/\.00$/,'')+' Off'):(savePct+'% Off');
     ribbonHtml='<div class="fp-rich-ribbon">'+ribbonLabel+'<span class="fp-rich-ribbon-tail"></span></div>';
   }
   var img=p.defaultImage?p.defaultImage.url:null;
