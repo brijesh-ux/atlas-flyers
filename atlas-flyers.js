@@ -401,6 +401,81 @@ try{var _q=location.search;["promo","utm_campaign"].forEach(function(k){var _m=_
     var tries = 0;
     (function wait(){ if (run() || ++tries > 40) return; setTimeout(wait, 250); })();
   })();
+  (function fpTrophyHot(){
+    if (location.pathname !== '/') return;
+    (function(){
+      var CONFIG={
+        wide:{trophy:[0.764,0.035,0.852,0.955],mask:'https://cdn11.bigcommerce.com/s-c7n52h/images/stencil/original/image-manager/best-sellers-2026-home-mask-desktop-1920x550.png',confettiFrom:0.54,flakes:26},
+        tall:{trophy:[0.395,0.440,0.605,0.960],mask:'https://cdn11.bigcommerce.com/s-c7n52h/images/stencil/original/image-manager/best-sellers-2026-home-mask-phone-1200x1200.png',confettiFrom:0.00,flakes:30,confettiTop:0.40},
+        trophyGlint:false,
+        glintEvery:5200,
+        wordsEvery:4500,
+        colours:['#f2c14e','#ffe08a','#c9962b','#fff1c2']
+      };
+      function css(){
+        if(document.getElementById('fp-trophy-fx-css'))return;
+        var s=document.createElement('style');s.id='fp-trophy-fx-css';
+        s.textContent='.fptf{position:absolute;left:0;top:0;width:100%;height:100%!important;pointer-events:none;overflow:hidden;display:block;z-index:2}'
+          +'.fptf-box{position:absolute;display:block;overflow:hidden;height:auto}'
+          +'.fptf-band{position:absolute;display:block;top:-20%;bottom:-20%;left:0;width:46%;transform:translateX(-260%) skewX(-18deg);mix-blend-mode:color-dodge;background:linear-gradient(90deg,rgba(255,236,170,0) 0%,rgba(255,236,170,.62) 50%,rgba(255,236,170,0) 100%)}'
+          +'.fptf-band.go{animation:fptf-sweep 1.5s cubic-bezier(.3,.1,.3,1) 1}'
+          +'.fptf-shine{position:absolute;left:0;top:0;width:100%;height:100%!important;display:block;background:linear-gradient(100deg,rgba(255,247,217,0) 0%,rgba(255,247,217,0) 42%,rgba(255,247,217,1) 50%,rgba(255,247,217,0) 58%,rgba(255,247,217,0) 100%);background-size:250% 100%;background-position:100% 0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:fptf-shine 4.5s linear 1.6s infinite}'
+          +'@keyframes fptf-shine{0%{background-position:100% 0}55%,100%{background-position:0 0}}'
+          +'@keyframes fptf-sweep{from{transform:translateX(-260%) skewX(-18deg)}to{transform:translateX(520%) skewX(-18deg)}}'
+          +'.fptf canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}';
+        (document.head||document.documentElement).appendChild(s);
+      }
+      function box(layer,r,cls){
+        var b=document.createElement('span');b.className='fptf-box '+cls;
+        b.style.left=(r[0]*100)+'%';b.style.top=(r[1]*100)+'%';b.style.width=((r[2]-r[0])*100)+'%';b.style.height=((r[3]-r[1])*100)+'%';
+        var band=document.createElement('span');band.className='fptf-band';b.appendChild(band);layer.appendChild(b);return band;
+      }
+      function loop(band,every,first){
+        function fire(){band.classList.remove('go');void band.offsetWidth;band.classList.add('go');}
+        setTimeout(function(){fire();setInterval(fire,every);},first);
+      }
+      window.fpTrophyFx=function(wrap){
+        if(!wrap||wrap.querySelector('.fptf'))return;
+        if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+        css();
+        var r=wrap.getBoundingClientRect(),tall=(r.width/r.height)<1.6,C=tall?CONFIG.tall:CONFIG.wide;
+        if(getComputedStyle(wrap).position==='static')wrap.style.position='relative';
+        var layer=document.createElement('span');layer.className='fptf';layer.setAttribute('aria-hidden','true');wrap.appendChild(layer);
+        if(CONFIG.trophyGlint)loop(box(layer,C.trophy,'fptf-trophy'),CONFIG.glintEvery,900);
+        var sh=document.createElement('span');sh.className='fptf-shine';sh.style.animationDuration=(CONFIG.wordsEvery/1000)+'s';sh.style.webkitMaskImage='url('+C.mask+')';sh.style.maskImage='url('+C.mask+')';layer.appendChild(sh);
+        var cv=document.createElement('canvas');layer.appendChild(cv);var cx=cv.getContext('2d'),W=0,H=0,D=Math.min(2,window.devicePixelRatio||1),P=[],on=true;
+        function size(){var b=layer.getBoundingClientRect();W=b.width;H=b.height;cv.width=Math.round(W*D);cv.height=Math.round(H*D);}
+        function mk(start){var top=(C.confettiTop||0)*H;return {x:(C.confettiFrom+Math.random()*(1-C.confettiFrom))*W,y:start?top+Math.random()*(H-top):top-10-Math.random()*40,s:(2.5+Math.random()*4)*Math.max(0.5,Math.min(1,W/1500)),vy:14+Math.random()*26,sw:8+Math.random()*18,ph:Math.random()*6.28,rt:Math.random()*6.28,vr:(Math.random()-0.5)*3,c:CONFIG.colours[(Math.random()*CONFIG.colours.length)|0],a:0.55+Math.random()*0.4};}
+        size();for(var i=0;i<C.flakes;i++)P.push(mk(true));
+        var last=0;
+        function tick(t){
+          if(!document.body.contains(cv))return;
+          requestAnimationFrame(tick);
+          if(!on)return;
+          var dt=Math.min(0.05,(t-last)/1000||0);last=t;
+          cx.setTransform(D,0,0,D,0,0);cx.clearRect(0,0,W,H);
+          for(var i=0;i<P.length;i++){var p=P[i];p.y+=p.vy*dt;p.ph+=dt*1.6;p.rt+=p.vr*dt;
+            var x=p.x+Math.sin(p.ph)*p.sw;
+            if(p.y>H+12){P[i]=mk(false);continue;}
+            cx.save();cx.translate(x,p.y);cx.rotate(p.rt);cx.scale(1,Math.cos(p.ph*1.3));cx.globalAlpha=p.a;cx.fillStyle=p.c;cx.fillRect(-p.s,-p.s*0.45,p.s*2,p.s*0.9);cx.restore();}
+        }
+        requestAnimationFrame(tick);
+        window.addEventListener('resize',function(){size();});
+        if('IntersectionObserver' in window)new IntersectionObserver(function(es){on=es[0].isIntersecting;},{threshold:0.05}).observe(layer);
+      };
+    })();
+
+    var tries = 0;
+    (function wait(){
+      var link = document.querySelector('.heroCarousel a.slick-slide:not(.slick-cloned)[href*="/bestsellers/"]');
+      if (link) ['.desktop-only','.mobile-only'].forEach(function(sel){
+        var box = link.querySelector('.heroCarousel-image-wrapper ' + sel);
+        if (box && box.offsetWidth > 50 && box.offsetHeight > 50) window.fpTrophyFx(box);
+      });
+      if (++tries > 120) return;
+      setTimeout(wait, 500);
+    })();
+  })();
 (function(){
 'use strict';
 
