@@ -7576,3 +7576,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
+(function fpMobileBarTrack(){
+  var CONFIG={ ga4:'G-EH7G0XY03S', bar:'.mobile-sub', prefix:'mobile_bar_' };
+  if(window.fpMobileBarTracked)return;window.fpMobileBarTracked=true;
+  function slug(s){return (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');}
+  document.addEventListener('click',function(e){
+    try{
+      var t=e.target;if(!t||!t.closest)return;
+      var bar=t.closest(CONFIG.bar);if(!bar)return;
+      var hit=t.closest('ul.msb-new a,ul.msb-new button'),name='';
+      if(hit){var l=hit.querySelector('.msb-l');name=slug((l||hit).textContent);}
+      else{hit=t.closest('.shop-by-container a');if(hit)name='shop_by_'+slug(hit.textContent);}
+      if(!hit||!name||name==='shop_by_')return;
+      name=(CONFIG.prefix+name).slice(0,40);
+      if(typeof window.gtag==='function')window.gtag('event',name,{send_to:CONFIG.ga4,transport_type:'beacon'});
+      if(typeof window.clarity==='function')window.clarity('event',name);
+    }catch(err){}
+  },true);
+})();
